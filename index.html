@@ -1,0 +1,2690 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>BamKu - Catatan Keuangan</title>
+
+  <!-- PWA Configuration -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f766e" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="BamKu" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+
+  <!-- Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              DEFAULT: '#0f766e',
+              dark: '#0d655e',
+              deep: '#064e3b',
+              soft: '#e6f5f2',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .hero-gradient {
+      background: linear-gradient(135deg, #0b6859 0%, #0f766e 100%);
+    }
+    .dark .hero-gradient {
+      background: linear-gradient(135deg, #064e3b 0%, #0f766e 100%);
+    }
+    .safe-bottom {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.18s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-[#e5efec] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 transition-colors duration-200">
+  <!-- Mobile-First App Shell -->
+  <div id="app-shell" class="w-full max-w-md mx-auto min-h-screen bg-[#f4f8f7] dark:bg-[#0f172a] relative flex flex-col shadow-2xl shadow-emerald-950/10 dark:shadow-black/40 transition-colors duration-200">
+    <!-- Scrollable Main Content -->
+    <main id="main-content" class="flex-1 overflow-y-auto no-scrollbar pb-28"></main>
+
+    <!-- Floating Action Buttons -->
+    <div id="fab-container" class="fixed bottom-20 left-1/2 -translate-x-1/2 w-full max-w-md pointer-events-none z-30 flex flex-col items-end gap-2.5 pr-4">
+      <button id="fab-calc" onclick="openStandaloneCalc()" title="Kalkulator Pintar"
+        class="pointer-events-auto w-11 h-11 rounded-full bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 border border-slate-200 dark:border-slate-700 shadow-lg flex items-center justify-center active:scale-95 transition">
+      </button>
+      <button id="fab-add" onclick="handleFabAdd()" title="Tambah"
+        class="pointer-events-auto w-14 h-14 rounded-2xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white shadow-xl shadow-teal-900/25 flex items-center justify-center active:scale-95 transition">
+      </button>
+    </div>
+
+    <!-- Fixed Bottom Navigation (5 Tabs) -->
+    <nav id="bottom-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200/80 dark:border-slate-800 z-40 px-2 pt-2 safe-bottom flex items-center justify-around transition-colors">
+      <button onclick="switchTab('ringkasan')" data-tab="ringkasan" class="nav-btn flex flex-col items-center justify-center flex-1 py-1 rounded-xl transition">
+        <div class="nav-icon-box w-10 h-7 rounded-xl flex items-center justify-center mb-0.5 transition"></div>
+        <span class="text-[10px] font-semibold">Ringkasan</span>
+      </button>
+      <button onclick="switchTab('transaksi')" data-tab="transaksi" class="nav-btn flex flex-col items-center justify-center flex-1 py-1 rounded-xl transition">
+        <div class="nav-icon-box w-10 h-7 rounded-xl flex items-center justify-center mb-0.5 transition"></div>
+        <span class="text-[10px] font-semibold">Transaksi</span>
+      </button>
+      <button onclick="switchTab('statistik')" data-tab="statistik" class="nav-btn flex flex-col items-center justify-center flex-1 py-1 rounded-xl transition">
+        <div class="nav-icon-box w-10 h-7 rounded-xl flex items-center justify-center mb-0.5 transition"></div>
+        <span class="text-[10px] font-semibold">Statistik</span>
+      </button>
+      <button onclick="switchTab('kalender')" data-tab="kalender" class="nav-btn flex flex-col items-center justify-center flex-1 py-1 rounded-xl transition">
+        <div class="nav-icon-box w-10 h-7 rounded-xl flex items-center justify-center mb-0.5 transition"></div>
+        <span class="text-[10px] font-semibold">Kalender</span>
+      </button>
+      <button onclick="switchTab('pengaturan')" data-tab="pengaturan" class="nav-btn flex flex-col items-center justify-center flex-1 py-1 rounded-xl transition">
+        <div class="nav-icon-box w-10 h-7 rounded-xl flex items-center justify-center mb-0.5 transition"></div>
+        <span class="text-[10px] font-semibold">Pengaturan</span>
+      </button>
+    </nav>
+
+    <!-- Modal Root -->
+    <div id="modal-root"></div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 w-[90%] max-w-[400px] z-[100] pointer-events-none flex flex-col items-center gap-2"></div>
+  </div>
+
+  <!-- Hidden file input for JSON Restore -->
+  <input type="file" id="restore-file-input" accept=".json,application/json" class="hidden" onchange="handleRestoreFile(event)" />
+
+  <script>
+    // =========================================================================
+    // STORAGE KEYS & CONSTANTS
+    // =========================================================================
+    const STORAGE_KEY = 'bamku_data_v1';
+    const THEME_KEY = 'bamku_theme';
+
+    const MONTH_NAMES = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const MONTH_SHORT = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
+    ];
+    const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+
+    const CURRENCY_FMT = new Intl.NumberFormat('id-ID');
+
+    const CATEGORY_COLORS = [
+      { id: 'pink',    bg: '#fce7f3', darkBg: 'rgba(219,39,119,0.2)',  text: '#db2777', ring: '#ec4899' },
+      { id: 'blue',    bg: '#dbeafe', darkBg: 'rgba(37,99,235,0.2)',   text: '#2563eb', ring: '#3b82f6' },
+      { id: 'teal',    bg: '#ccfbf1', darkBg: 'rgba(15,118,110,0.28)', text: '#0f766e', ring: '#14b8a6' },
+      { id: 'purple',  bg: '#ede9fe', darkBg: 'rgba(124,58,237,0.22)', text: '#7c3aed', ring: '#8b5cf6' },
+      { id: 'cyan',    bg: '#cffafe', darkBg: 'rgba(8,145,178,0.22)',  text: '#0891b2', ring: '#06b6d4' },
+      { id: 'rose',    bg: '#ffe4e6', darkBg: 'rgba(225,29,72,0.22)',  text: '#e11d48', ring: '#f43f5e' },
+      { id: 'orange',  bg: '#ffedd5', darkBg: 'rgba(234,88,12,0.22)',  text: '#ea580c', ring: '#f97316' },
+      { id: 'amber',   bg: '#fef3c7', darkBg: 'rgba(217,119,6,0.22)',  text: '#d97706', ring: '#f59e0b' },
+      { id: 'emerald', bg: '#d1fae5', darkBg: 'rgba(5,150,105,0.22)',  text: '#059669', ring: '#10b981' },
+      { id: 'indigo',  bg: '#e0e7ff', darkBg: 'rgba(79,70,229,0.22)',  text: '#4f46e5', ring: '#6366f1' },
+      { id: 'slate',   bg: '#f1f5f9', darkBg: 'rgba(100,116,139,0.25)',text: '#64748b', ring: '#64748b' },
+    ];
+
+    // Inline crisp SVG icons (works 100% offline in APK / PWA)
+    const ICONS = {
+      'layout-grid': '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',
+      'receipt': '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8M8 11h8M8 15h5"/>',
+      'pie-chart': '<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
+      'calendar': '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+      'settings': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+      'plus': '<path d="M12 5v14M5 12h14"/>',
+      'minus': '<path d="M5 12h14"/>',
+      'x': '<path d="M18 6 6 18M6 6l12 12"/>',
+      'check': '<path d="M20 6 9 17l-5-5"/>',
+      'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+      'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+      'arrow-left': '<path d="m12 19-7-7 7-7M19 12H5"/>',
+      'arrow-left-right': '<path d="M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4"/>',
+      'moon': '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+      'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+      'eye': '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+      'eye-off': '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>',
+      'wallet': '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>',
+      'landmark': '<line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/>',
+      'smartphone': '<rect width="14" height="20" x="5" y="2" rx="2"/><path d="M12 18h.01"/>',
+      'banknote': '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+      'calculator': '<rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/>',
+      'trending-up': '<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+      'trending-down': '<polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/>',
+      'activity': '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+      'sliders': '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+      'info': '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+      'lightbulb': '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/>',
+      'target': '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+      'search': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+      'download': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+      'upload': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+      'pencil': '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+      'trash': '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+      'inbox': '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+      'tags': '<path d="m15 5 6.3 6.3a2.4 2.4 0 0 1 0 3.4L17 19"/><path d="M9.586 5.586A2 2 0 0 0 8.172 5H3a1 1 0 0 0-1 1v5.172a2 2 0 0 0 .586 1.414L8.29 18.29a2.426 2.426 0 0 0 3.42 0l3.58-3.58a2.426 2.426 0 0 0 0-3.42z"/>',
+      'shield': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+      'alert': '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/>',
+      'sparkles': '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
+      // Category icons
+      'shopping-bag': '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+      'gamepad': '<line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><rect width="20" height="12" x="2" y="6" rx="2"/>',
+      'graduation-cap': '<path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+      'heart': '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+      'utensils': '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+      'car': '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+      'gift': '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+      'shapes': '<path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/>',
+      'home': '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+      'coffee': '<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/>',
+      'laptop': '<path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"/>',
+      'star': '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+    };
+
+    const AVAILABLE_CAT_ICONS = [
+      'shopping-bag', 'gamepad', 'graduation-cap', 'receipt', 'heart',
+      'utensils', 'car', 'shapes', 'banknote', 'wallet', 'star', 'laptop',
+      'trending-up', 'gift', 'home', 'coffee'
+    ];
+
+    function svgIcon(name, cls = 'w-5 h-5') {
+      const inner = ICONS[name] || ICONS['shapes'];
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${cls}">${inner}</svg>`;
+    }
+
+    // =========================================================================
+    // CLEAN DEFAULT DATA (ZERO TRANSACTIONS, ZERO INITIAL BALANCES)
+    // =========================================================================
+    function getInitialData() {
+      return {
+        settings: {
+          userName: 'Pengguna',
+          hideBalance: false,
+        },
+        wallets: [
+          { id: 'w-cash',    name: 'Tunai (Cash)', type: 'Tunai',    initialBalance: 0 },
+          { id: 'w-bca',     name: 'Bank BCA',     type: 'Bank',     initialBalance: 0 },
+          { id: 'w-mandiri', name: 'Bank Mandiri', type: 'Bank',     initialBalance: 0 },
+          { id: 'w-dana',    name: 'DANA',         type: 'E-Wallet', initialBalance: 0 },
+          { id: 'w-gopay',   name: 'GoPay',        type: 'E-Wallet', initialBalance: 0 },
+        ],
+        categories: [
+          // Pengeluaran
+          { id: 'cat-belanja',    name: 'Belanja',            type: 'expense', icon: 'shopping-bag',   color: 'pink' },
+          { id: 'cat-hiburan',    name: 'Hiburan',            type: 'expense', icon: 'gamepad',        color: 'blue' },
+          { id: 'cat-pendidikan', name: 'Pendidikan',         type: 'expense', icon: 'graduation-cap', color: 'teal' },
+          { id: 'cat-tagihan',    name: 'Tagihan & Utilitas', type: 'expense', icon: 'receipt',        color: 'purple' },
+          { id: 'cat-kesehatan',  name: 'Kesehatan',          type: 'expense', icon: 'heart',          color: 'cyan' },
+          { id: 'cat-makanan',    name: 'Makanan & Minuman',  type: 'expense', icon: 'utensils',       color: 'rose' },
+          { id: 'cat-transport',  name: 'Transportasi',       type: 'expense', icon: 'car',            color: 'orange' },
+          { id: 'cat-exp-lain',   name: 'Pengeluaran Lain',   type: 'expense', icon: 'shapes',         color: 'slate' },
+          // Pemasukan
+          { id: 'cat-gaji',       name: 'Gaji',               type: 'income',  icon: 'banknote',       color: 'emerald' },
+          { id: 'cat-bonus',      name: 'Bonus',              type: 'income',  icon: 'star',           color: 'amber' },
+          { id: 'cat-uangsaku',   name: 'Uang Saku',          type: 'income',  icon: 'wallet',         color: 'teal' },
+          { id: 'cat-investasi',  name: 'Investasi',          type: 'income',  icon: 'trending-up',    color: 'indigo' },
+          { id: 'cat-hadiah',     name: 'Hadiah',             type: 'income',  icon: 'gift',           color: 'pink' },
+          { id: 'cat-inc-lain',   name: 'Pemasukan Lain',     type: 'income',  icon: 'shapes',         color: 'slate' },
+        ],
+        transactions: [],
+        budgets: [],
+        goals: [],
+      };
+    }
+
+    // =========================================================================
+    // STATE & THEME MANAGEMENT
+    // =========================================================================
+    function getTodayStr() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    const nowDate = new Date();
+    let appData = loadData();
+    let state = {
+      dark: localStorage.getItem(THEME_KEY) === 'dark',
+      currentTab: 'ringkasan',
+      subPage: null, // null | dompet | anggaran | tabungan
+      activeMonth: nowDate.getMonth() + 1,
+      activeYear: nowDate.getFullYear(),
+      selectedWalletFilter: 'all',
+      // Transaksi
+      txSearch: '',
+      txMonthScope: 'month', // month | all
+      txTypeFilter: 'all',
+      txWalletFilter: 'all',
+      // Statistik
+      statType: 'expense',
+      statChartMode: 'bar', // bar | line
+      // Kalender
+      selectedDate: getTodayStr(),
+      // Tabungan
+      goalsFilter: 'all', // all | ongoing | completed
+      // Chart instances
+      donutChart: null,
+      trendChart: null,
+    };
+
+    function applyTheme() {
+      const html = document.documentElement;
+      const meta = document.getElementById('metaThemeColor');
+      if (state.dark) {
+        html.classList.add('dark');
+        if (meta) meta.setAttribute('content', '#0f172a');
+      } else {
+        html.classList.remove('dark');
+        if (meta) meta.setAttribute('content', '#0f766e');
+      }
+      localStorage.setItem(THEME_KEY, state.dark ? 'dark' : 'light');
+    }
+
+    function toggleDarkMode() {
+      state.dark = !state.dark;
+      applyTheme();
+      render();
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.wallets) && Array.isArray(parsed.categories) && Array.isArray(parsed.transactions)) {
+            if (!Array.isArray(parsed.budgets)) parsed.budgets = [];
+            if (!Array.isArray(parsed.goals)) parsed.goals = [];
+            if (!parsed.settings) parsed.settings = { userName: 'Pengguna', hideBalance: false };
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.error('Gagal membaca data:', e);
+      }
+      const clean = getInitialData();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+      return clean;
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) {
+        showToast('Gagal menyimpan data di browser', 'error');
+      }
+    }
+
+    // =========================================================================
+    // HELPERS & SAFE ARITHMETIC PARSER
+    // =========================================================================
+    function uid(prefix = 'id') {
+      return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function formatRp(num) {
+      const n = Math.round(Number(num) || 0);
+      return (n < 0 ? '-Rp ' : 'Rp ') + CURRENCY_FMT.format(Math.abs(n));
+    }
+
+    function formatDateIndo(dateStr, withDayName = false) {
+      if (!dateStr) return '';
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const base = `${d} ${MONTH_NAMES[m - 1]} ${y}`;
+      return withDayName ? `${DAY_NAMES[dt.getDay()]}, ${base}` : base;
+    }
+
+    function formatShortDate(dateStr) {
+      if (!dateStr) return '';
+      const [, m, d] = dateStr.split('-').map(Number);
+      return `${d} ${MONTH_SHORT[m - 1]}`;
+    }
+
+    function getMonthKey(month, year) {
+      return `${year}-${String(month).padStart(2, '0')}`;
+    }
+
+    function getPrevMonth(month, year) {
+      return month === 1 ? { month: 12, year: year - 1 } : { month: month - 1, year };
+    }
+
+    function getColorObj(colorId) {
+      return CATEGORY_COLORS.find(c => c.id === colorId) || CATEGORY_COLORS[10];
+    }
+
+    function getCatBg(cObj) {
+      return state.dark ? cObj.darkBg : cObj.bg;
+    }
+
+    function getCategory(id) {
+      return appData.categories.find(c => c.id === id) || {
+        id: 'other', name: 'Lainnya', type: 'expense', icon: 'shapes', color: 'slate'
+      };
+    }
+
+    function getWallet(id) {
+      if (id && id.startsWith('goal:')) {
+        const gId = id.replace('goal:', '');
+        const g = appData.goals.find(x => x.id === gId);
+        return { id, name: 'Target Tabungan', subName: g ? g.name : '', type: 'Tabungan' };
+      }
+      return appData.wallets.find(w => w.id === id) || { id, name: 'Dompet Dihapus', type: 'Tunai', initialBalance: 0 };
+    }
+
+    function getWalletBalance(walletId) {
+      const w = appData.wallets.find(x => x.id === walletId);
+      if (!w) return 0;
+      let bal = Number(w.initialBalance) || 0;
+      for (const tx of appData.transactions) {
+        const amt = Number(tx.amount) || 0;
+        if (tx.type === 'income' && tx.walletId === walletId) bal += amt;
+        else if (tx.type === 'expense' && tx.walletId === walletId) bal -= amt;
+        else if (tx.type === 'transfer') {
+          if (tx.fromWalletId === walletId) bal -= amt;
+          if (tx.toWalletId === walletId) bal += amt;
+        }
+      }
+      return bal;
+    }
+
+    function getTotalBalance() {
+      return appData.wallets.reduce((sum, w) => sum + getWalletBalance(w.id), 0);
+    }
+
+    function getMonthTransactions(month, year) {
+      const key = getMonthKey(month, year);
+      return appData.transactions
+        .filter(tx => tx.date && tx.date.startsWith(key))
+        .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+    }
+
+    function getMonthSummary(month, year) {
+      const txs = getMonthTransactions(month, year);
+      let income = 0, expense = 0;
+      for (const tx of txs) {
+        if (tx.type === 'income') income += Number(tx.amount) || 0;
+        else if (tx.type === 'expense') expense += Number(tx.amount) || 0;
+      }
+      return { income, expense, net: income - expense, count: txs.length, txs };
+    }
+
+    // Safe recursive-descent arithmetic parser (no eval!)
+    function evaluateExpression(expr) {
+      if (!expr) return 0;
+      const s = String(expr)
+        .replace(/\./g, '')
+        .replace(/,/g, '.')
+        .replace(/×/g, '*')
+        .replace(/÷/g, '/')
+        .replace(/−/g, '-')
+        .replace(/\s+/g, '');
+
+      const tokens = [];
+      let i = 0;
+      while (i < s.length) {
+        const ch = s[i];
+        if (/[0-9.]/.test(ch)) {
+          let numStr = '';
+          while (i < s.length && /[0-9.]/.test(s[i])) {
+            numStr += s[i++];
+          }
+          let val = parseFloat(numStr);
+          if (isNaN(val)) val = 0;
+          if (s[i] === '%') {
+            val = val / 100;
+            i++;
+          }
+          tokens.push({ type: 'num', value: val });
+        } else if ('+-*/()'.includes(ch)) {
+          tokens.push({ type: 'op', value: ch });
+          i++;
+        } else {
+          i++;
+        }
+      }
+      // Remove trailing operators
+      while (tokens.length && tokens[tokens.length - 1].type === 'op' && tokens[tokens.length - 1].value !== ')') {
+        tokens.pop();
+      }
+      if (!tokens.length) return 0;
+
+      let pos = 0;
+      function parseExpr() {
+        let left = parseTerm();
+        while (pos < tokens.length && tokens[pos].type === 'op' && (tokens[pos].value === '+' || tokens[pos].value === '-')) {
+          const op = tokens[pos++].value;
+          const right = parseTerm();
+          left = op === '+' ? left + right : left - right;
+        }
+        return left;
+      }
+      function parseTerm() {
+        let left = parseFactor();
+        while (pos < tokens.length && tokens[pos].type === 'op' && (tokens[pos].value === '*' || tokens[pos].value === '/')) {
+          const op = tokens[pos++].value;
+          const right = parseFactor();
+          left = op === '*' ? left * right : (right === 0 ? 0 : left / right);
+        }
+        return left;
+      }
+      function parseFactor() {
+        if (pos >= tokens.length) return 0;
+        const tok = tokens[pos];
+        if (tok.type === 'op' && tok.value === '+') { pos++; return parseFactor(); }
+        if (tok.type === 'op' && tok.value === '-') { pos++; return -parseFactor(); }
+        if (tok.type === 'op' && tok.value === '(') {
+          pos++;
+          const val = parseExpr();
+          if (pos < tokens.length && tokens[pos].value === ')') pos++;
+          return val;
+        }
+        if (tok.type === 'num') { pos++; return tok.value; }
+        return 0;
+      }
+
+      const result = parseExpr();
+      return isFinite(result) ? Math.round(result) : 0;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800 dark:bg-slate-700' : 'bg-teal-700 dark:bg-teal-600';
+      const ic = type === 'error' ? 'alert' : type === 'info' ? 'info' : 'check';
+      el.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 animate-fade-in pointer-events-auto`;
+      el.innerHTML = `${svgIcon(ic, 'w-4 h-4 shrink-0')}<span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.2s';
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    function showConfirmModal(title, message, onConfirm, confirmText = 'Ya, Hapus', danger = true) {
+      const root = document.getElementById('modal-root');
+      const wrap = document.createElement('div');
+      wrap.className = 'fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
+      wrap.innerHTML = `
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-[340px] p-5 shadow-2xl">
+          <div class="flex items-center gap-3 mb-2">
+            <div class="w-10 h-10 rounded-full ${danger ? 'bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400' : 'bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300'} flex items-center justify-center shrink-0">
+              ${svgIcon(danger ? 'alert' : 'info', 'w-5 h-5')}
+            </div>
+            <h3 class="font-bold text-slate-900 dark:text-slate-100 text-base">${escapeHtml(title)}</h3>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-5">${escapeHtml(message)}</p>
+          <div class="flex gap-2.5">
+            <button id="cfm-cancel" class="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-50 dark:hover:bg-slate-700">Batal</button>
+            <button id="cfm-ok" class="flex-1 py-2.5 rounded-xl ${danger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-teal-700 hover:bg-teal-800'} text-white text-xs font-semibold">${escapeHtml(confirmText)}</button>
+          </div>
+        </div>
+      `;
+      root.appendChild(wrap);
+      wrap.querySelector('#cfm-cancel').onclick = () => wrap.remove();
+      wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+      wrap.querySelector('#cfm-ok').onclick = () => {
+        wrap.remove();
+        onConfirm();
+      };
+    }
+
+    function changeMonth(delta) {
+      let m = state.activeMonth + delta;
+      let y = state.activeYear;
+      if (m < 1) { m = 12; y--; }
+      if (m > 12) { m = 1; y++; }
+      state.activeMonth = m;
+      state.activeYear = y;
+      const today = getTodayStr();
+      if (today.startsWith(getMonthKey(m, y))) {
+        state.selectedDate = today;
+      } else {
+        state.selectedDate = `${y}-${String(m).padStart(2, '0')}-01`;
+      }
+      render();
+    }
+
+    function goTodayCalendar() {
+      const now = new Date();
+      state.activeMonth = now.getMonth() + 1;
+      state.activeYear = now.getFullYear();
+      state.selectedDate = getTodayStr();
+      render();
+    }
+
+    function switchTab(tab) {
+      state.currentTab = tab;
+      state.subPage = null;
+      render();
+      document.getElementById('main-content').scrollTop = 0;
+    }
+
+    function openSubPage(page) {
+      state.subPage = page;
+      render();
+      document.getElementById('main-content').scrollTop = 0;
+    }
+
+    function handleFabAdd() {
+      if (state.subPage === 'dompet') openWalletModal();
+      else if (state.subPage === 'anggaran') openBudgetModal();
+      else if (state.subPage === 'tabungan') openGoalModal();
+      else if (state.currentTab === 'kalender') openQuickTxModal(null, { date: state.selectedDate });
+      else openQuickTxModal();
+    }
+
+    // =========================================================================
+    // MAIN RENDER
+    // =========================================================================
+    function render() {
+      // Static nav & FAB icons
+      const navIcons = {
+        ringkasan: 'layout-grid',
+        transaksi: 'receipt',
+        statistik: 'pie-chart',
+        kalender: 'calendar',
+        pengaturan: 'settings',
+      };
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const tab = btn.dataset.tab;
+        const isActive = !state.subPage && tab === state.currentTab;
+        const box = btn.querySelector('.nav-icon-box');
+        box.innerHTML = svgIcon(navIcons[tab], 'w-5 h-5');
+        if (isActive) {
+          btn.classList.add('text-teal-700', 'dark:text-teal-400');
+          btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+          box.classList.add('bg-teal-100', 'dark:bg-teal-900/50');
+        } else {
+          btn.classList.remove('text-teal-700', 'dark:text-teal-400');
+          btn.classList.add('text-slate-500', 'dark:text-slate-400');
+          box.classList.remove('bg-teal-100', 'dark:bg-teal-900/50');
+        }
+      });
+
+      document.getElementById('fab-calc').innerHTML = svgIcon('calculator', 'w-5 h-5');
+      document.getElementById('fab-add').innerHTML = svgIcon('plus', 'w-7 h-7');
+
+      const fabContainer = document.getElementById('fab-container');
+      const fabCalc = document.getElementById('fab-calc');
+      const showFab = (
+        state.subPage === 'dompet' ||
+        state.subPage === 'anggaran' ||
+        state.subPage === 'tabungan' ||
+        (!state.subPage && (state.currentTab === 'ringkasan' || state.currentTab === 'transaksi'))
+      );
+      fabContainer.style.display = showFab ? 'flex' : 'none';
+      fabCalc.style.display = (state.subPage === 'dompet' || state.subPage === 'anggaran' || state.subPage === 'tabungan') ? 'none' : 'flex';
+
+      const main = document.getElementById('main-content');
+      if (state.subPage === 'dompet') main.innerHTML = renderDompetPage();
+      else if (state.subPage === 'anggaran') main.innerHTML = renderAnggaranPage();
+      else if (state.subPage === 'tabungan') main.innerHTML = renderTabunganPage();
+      else if (state.currentTab === 'ringkasan') main.innerHTML = renderRingkasanPage();
+      else if (state.currentTab === 'transaksi') main.innerHTML = renderTransaksiPage();
+      else if (state.currentTab === 'statistik') main.innerHTML = renderStatistikPage();
+      else if (state.currentTab === 'kalender') main.innerHTML = renderKalenderPage();
+      else if (state.currentTab === 'pengaturan') main.innerHTML = renderPengaturanPage();
+
+      if (!state.subPage && state.currentTab === 'statistik') {
+        setTimeout(initStatistikCharts, 30);
+      }
+    }
+
+    // =========================================================================
+    // REUSABLE TRANSACTION CARD
+    // =========================================================================
+    function renderTxItem(tx) {
+      const amt = Number(tx.amount) || 0;
+      let title = '', sub = '', amtCls = '', amtTxt = '', iconBg = '', iconColor = '', iconName = 'shapes';
+
+      if (tx.type === 'transfer') {
+        const fromW = getWallet(tx.fromWalletId);
+        const toW = getWallet(tx.toWalletId);
+        title = `${fromW.name} → ${toW.name}`;
+        sub = `${formatShortDate(tx.date)} • Transfer${tx.note ? ' • ' + tx.note : ''}`;
+        amtCls = 'text-blue-600 dark:text-blue-400';
+        amtTxt = formatRp(amt);
+        iconBg = state.dark ? 'rgba(37,99,235,0.2)' : '#dbeafe';
+        iconColor = state.dark ? '#60a5fa' : '#2563eb';
+        iconName = 'arrow-left-right';
+      } else {
+        const cat = getCategory(tx.categoryId);
+        const cObj = getColorObj(cat.color);
+        const w = getWallet(tx.walletId);
+        title = tx.note ? tx.note : cat.name;
+        sub = `${formatShortDate(tx.date)} • ${cat.name} • ${w.name}`;
+        amtCls = tx.type === 'income' ? 'text-teal-700 dark:text-teal-400' : 'text-rose-600 dark:text-rose-400';
+        amtTxt = (tx.type === 'income' ? '+' : '-') + formatRp(amt);
+        iconBg = getCatBg(cObj);
+        iconColor = cObj.text;
+        iconName = cat.icon;
+      }
+
+      return `
+        <button onclick="openQuickTxModal('${tx.id}')" class="w-full bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700 p-3 flex items-center gap-3 text-left shadow-sm active:scale-[0.99] transition hover:border-teal-300 dark:hover:border-teal-600">
+          <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background:${iconBg}; color:${iconColor};">
+            ${svgIcon(iconName, 'w-5 h-5')}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="font-bold text-slate-900 dark:text-slate-100 text-[13px] truncate">${escapeHtml(title)}</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(sub)}</div>
+          </div>
+          <div class="font-bold text-[13px] tabular-nums shrink-0 ${amtCls}">${amtTxt}</div>
+        </button>
+      `;
+    }
+
+    // =========================================================================
+    // TAB 1: RINGKASAN
+    // =========================================================================
+    function renderRingkasanPage() {
+      const summary = getMonthSummary(state.activeMonth, state.activeYear);
+      const totalSaldo = getTotalBalance();
+      const hide = appData.settings.hideBalance;
+      const monthLabel = `${String(state.activeMonth).padStart(2, '0')} / ${state.activeYear}`;
+
+      let displayedTxs = summary.txs;
+      if (state.selectedWalletFilter !== 'all') {
+        displayedTxs = displayedTxs.filter(tx => {
+          if (tx.type === 'transfer') {
+            return tx.fromWalletId === state.selectedWalletFilter || tx.toWalletId === state.selectedWalletFilter;
+          }
+          return tx.walletId === state.selectedWalletFilter;
+        });
+      }
+
+      // Insight pengeluaran terbesar
+      const expByCat = {};
+      for (const tx of summary.txs) {
+        if (tx.type === 'expense') {
+          expByCat[tx.categoryId] = (expByCat[tx.categoryId] || 0) + (Number(tx.amount) || 0);
+        }
+      }
+      const catEntries = Object.entries(expByCat).sort((a, b) => b[1] - a[1]);
+      let insightHtml = '';
+      if (catEntries.length > 0 && summary.expense > 0) {
+        const [topCatId, topAmt] = catEntries[0];
+        const topCat = getCategory(topCatId);
+        const pct = Math.round((topAmt / summary.expense) * 100);
+        insightHtml = `Kategori <b>${escapeHtml(topCat.name)}</b> menyerap <b>${pct}%</b> dari total pengeluaran bulan ini.`;
+      } else {
+        insightHtml = `Belum ada pengeluaran di bulan ${MONTH_NAMES[state.activeMonth - 1]}. Mulai catat transaksi pertamamu dengan tombol +.`;
+      }
+
+      const netStatus = summary.net > 0 ? 'Surplus Bulan Ini' : summary.net < 0 ? 'Defisit Bulan Ini' : 'Arus Kas Seimbang';
+      const netPrefix = summary.net > 0 ? '+' : summary.net < 0 ? '-' : '';
+
+      return `
+        <header class="bg-white dark:bg-slate-900 px-4 pt-5 pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between transition-colors">
+          <h1 class="text-lg font-extrabold text-slate-900 dark:text-slate-100 tracking-tight">Ringkasan</h1>
+          <button onclick="toggleDarkMode()" aria-label="Ganti Mode Tema"
+            class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-amber-300 border border-slate-200 dark:border-slate-700 flex items-center justify-center active:scale-95 transition">
+            ${svgIcon(state.dark ? 'sun' : 'moon', 'w-4 h-4')}
+          </button>
+        </header>
+
+        <div class="px-4 pt-4 space-y-4">
+          <!-- Greeting & Brand -->
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-xs text-slate-500 dark:text-slate-400 font-medium">Selamat Datang,</div>
+              <div class="text-xl font-extrabold text-slate-900 dark:text-slate-100 tracking-tight leading-tight">${escapeHtml(appData.settings.userName)}</div>
+            </div>
+            <div class="text-right">
+              <div class="text-lg font-extrabold text-teal-700 dark:text-teal-400 leading-tight">BamKu</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">catatan keuangan</div>
+            </div>
+          </div>
+
+          <!-- Tips Banner + Panduan -->
+          <div class="bg-[#e6f5f2] dark:bg-teal-950/50 border border-teal-200/70 dark:border-teal-800/60 rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-teal-700 dark:text-teal-400 shrink-0">${svgIcon('sparkles', 'w-4 h-4')}</span>
+              <span class="text-[11px] font-medium text-slate-700 dark:text-slate-200 truncate">Catat rutin setiap hari agar keuangan terkontrol</span>
+            </div>
+            <button onclick="openGuideModal()" class="shrink-0 bg-teal-200/70 dark:bg-teal-900/70 hover:bg-teal-200 text-teal-800 dark:text-teal-200 text-[11px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 transition">
+              ${svgIcon('info', 'w-3.5 h-3.5')}
+              <span>Panduan</span>
+            </button>
+          </div>
+
+          <!-- Hero Card -->
+          <div class="hero-gradient rounded-2xl p-4 text-white shadow-lg shadow-teal-900/20">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-[11px] font-bold tracking-wider uppercase text-white/80">Ringkasan Bulan</span>
+              <div class="flex items-center gap-2 bg-white/15 backdrop-blur rounded-full px-2.5 py-1">
+                <button onclick="changeMonth(-1)" class="hover:bg-white/20 rounded-full p-0.5 transition">${svgIcon('chevron-left', 'w-3.5 h-3.5')}</button>
+                <span class="text-xs font-bold tabular-nums">${monthLabel}</span>
+                <button onclick="changeMonth(1)" class="hover:bg-white/20 rounded-full p-0.5 transition">${svgIcon('chevron-right', 'w-3.5 h-3.5')}</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 mb-2.5">
+              <div class="rounded-xl p-3 border border-white/15" style="background: rgba(255,255,255,0.12);">
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <span class="w-5 h-5 rounded-full bg-emerald-400/25 flex items-center justify-center text-emerald-200">${svgIcon('trending-up', 'w-3 h-3')}</span>
+                  <span class="text-[11px] font-medium text-white/85">Pemasukan</span>
+                </div>
+                <div class="font-extrabold text-[15px] tabular-nums truncate">${hide ? 'Rp ••••••' : formatRp(summary.income)}</div>
+              </div>
+              <div class="rounded-xl p-3 border border-white/15" style="background: rgba(15,23,42,0.36);">
+                <div class="flex items-center gap-1.5 mb-1.5">
+                  <span class="w-5 h-5 rounded-full bg-rose-400/25 flex items-center justify-center text-rose-200">${svgIcon('trending-down', 'w-3 h-3')}</span>
+                  <span class="text-[11px] font-medium text-white/85">Pengeluaran</span>
+                </div>
+                <div class="font-extrabold text-[15px] tabular-nums truncate">${hide ? 'Rp ••••••' : formatRp(summary.expense)}</div>
+              </div>
+            </div>
+
+            <div class="rounded-xl p-3 border border-white/15 flex items-center justify-between mb-3.5" style="background: rgba(14,116,144,0.32);">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-full bg-sky-400/25 flex items-center justify-center text-sky-200 shrink-0">${svgIcon('activity', 'w-4 h-4')}</span>
+                <div>
+                  <div class="text-xs font-bold leading-tight">Total Bersih (Arus Kas)</div>
+                  <div class="text-[10px] text-white/75 mt-0.5">${netStatus}</div>
+                </div>
+              </div>
+              <div class="font-extrabold text-sm tabular-nums">${hide ? 'Rp ••••' : netPrefix + formatRp(Math.abs(summary.net))}</div>
+            </div>
+
+            <div class="flex items-end justify-between gap-2 pt-0.5">
+              <div>
+                <div class="flex items-center gap-1.5 mb-0.5">
+                  <span class="text-[10px] font-semibold tracking-wide uppercase text-white/80">Total Saldo (Semua Dompet)</span>
+                  <button onclick="toggleHideBalance()" class="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition">
+                    ${svgIcon(hide ? 'eye-off' : 'eye', 'w-3.5 h-3.5')}
+                  </button>
+                </div>
+                <div class="text-[22px] font-extrabold tabular-nums tracking-tight leading-none">
+                  ${hide ? 'Rp ••••••' : formatRp(totalSaldo)}
+                </div>
+              </div>
+              <button onclick="openQuickTxModal()" class="bg-white hover:bg-teal-50 text-teal-800 font-extrabold text-xs px-4 py-2.5 rounded-full shadow-md flex items-center gap-1 shrink-0 active:scale-95 transition">
+                ${svgIcon('plus', 'w-4 h-4')}
+                <span>Tambah</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dompet Saya -->
+          <section>
+            <div class="flex items-center justify-between mb-2.5">
+              <div class="flex items-center gap-2">
+                <h2 class="font-extrabold text-slate-900 dark:text-slate-100 text-sm">Dompet Saya</h2>
+                <span class="bg-teal-100 dark:bg-teal-900/60 text-teal-800 dark:text-teal-300 text-[11px] font-extrabold px-2 py-0.5 rounded-full">${appData.wallets.length}</span>
+              </div>
+              <button onclick="openSubPage('dompet')" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-semibold px-3 py-1.5 rounded-full flex items-center gap-1.5 shadow-sm transition">
+                ${svgIcon('sliders', 'w-3.5 h-3.5')}
+                <span>Kelola</span>
+              </button>
+            </div>
+
+            <div class="flex gap-2.5 overflow-x-auto no-scrollbar pb-1">
+              <button onclick="selectWalletFilter('all')" class="shrink-0 min-w-[132px] bg-white dark:bg-slate-800 rounded-2xl p-3 text-left transition ${state.selectedWalletFilter === 'all' ? 'border-2 border-teal-700 dark:border-teal-400 shadow-sm' : 'border border-slate-200 dark:border-slate-700'}">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">${svgIcon('wallet', 'w-4 h-4')}</div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1 text-[11px] font-bold text-slate-900 dark:text-slate-100">
+                      <span class="w-1.5 h-1.5 rounded-full bg-teal-600 dark:bg-teal-400"></span> Semua
+                    </div>
+                    <div class="text-xs font-extrabold text-teal-700 dark:text-teal-400 tabular-nums mt-0.5 truncate">${hide ? 'Rp ••••' : formatRp(totalSaldo)}</div>
+                  </div>
+                </div>
+              </button>
+              ${appData.wallets.map(w => {
+                const bal = getWalletBalance(w.id);
+                const active = state.selectedWalletFilter === w.id;
+                const ic = w.type === 'Bank' ? 'landmark' : w.type === 'E-Wallet' ? 'smartphone' : 'banknote';
+                const icCls = w.type === 'Bank' ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400'
+                  : w.type === 'E-Wallet' ? 'bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400'
+                  : 'bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400';
+                return `
+                  <button onclick="selectWalletFilter('${w.id}')" class="shrink-0 min-w-[155px] bg-white dark:bg-slate-800 rounded-2xl p-3 text-left transition ${active ? 'border-2 border-teal-700 dark:border-teal-400 shadow-sm' : 'border border-slate-200 dark:border-slate-700'}">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-9 h-9 rounded-xl ${icCls} flex items-center justify-center shrink-0">${svgIcon(ic, 'w-4 h-4')}</div>
+                      <div class="min-w-0">
+                        <div class="text-[11px] font-bold text-slate-900 dark:text-slate-100 truncate">${escapeHtml(w.name)}</div>
+                        <div class="text-[10px] text-slate-400 dark:text-slate-500 truncate">${escapeHtml(w.type)}</div>
+                        <div class="text-xs font-extrabold text-slate-800 dark:text-slate-200 tabular-nums mt-0.5 truncate">${hide ? 'Rp ••••' : formatRp(bal)}</div>
+                      </div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <!-- Insight Card -->
+          <div class="bg-[#edf3f2] dark:bg-slate-800/90 border border-transparent dark:border-slate-700 rounded-2xl p-3.5 flex items-start gap-3">
+            <div class="w-8 h-8 rounded-xl bg-white dark:bg-slate-700 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0 shadow-sm">
+              ${svgIcon('lightbulb', 'w-4 h-4')}
+            </div>
+            <div>
+              <div class="text-xs font-extrabold text-slate-900 dark:text-slate-100">Pengeluaran Terbesar Bulan Ini</div>
+              <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">${insightHtml}</p>
+            </div>
+          </div>
+
+          <!-- Quick Shortcut Cards -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="openSubPage('anggaran')" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-teal-400 rounded-xl px-3 py-2.5 flex items-center gap-2 shadow-sm transition">
+              <span class="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">${svgIcon('pie-chart', 'w-4 h-4')}</span>
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">Anggaran Bulanan</span>
+            </button>
+            <button onclick="openSubPage('tabungan')" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-teal-400 rounded-xl px-3 py-2.5 flex items-center gap-2 shadow-sm transition">
+              <span class="w-7 h-7 rounded-lg bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">${svgIcon('target', 'w-4 h-4')}</span>
+              <span class="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">Target Tabungan</span>
+            </button>
+          </div>
+
+          <!-- Transaksi Terbaru -->
+          <section>
+            <div class="flex items-center justify-between mb-2.5">
+              <div class="flex items-center gap-2">
+                <h2 class="font-extrabold text-slate-900 dark:text-slate-100 text-sm">Transaksi Bulan ${monthLabel}</h2>
+                <span class="bg-teal-100 dark:bg-teal-900/60 text-teal-800 dark:text-teal-300 text-[11px] font-extrabold px-2 py-0.5 rounded-full">${displayedTxs.length}</span>
+              </div>
+              <button onclick="switchTab('transaksi')" class="text-xs font-bold text-teal-700 dark:text-teal-400 hover:underline">Lihat Semua</button>
+            </div>
+
+            <div class="space-y-2.5">
+              ${displayedTxs.length === 0
+                ? `<div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-6 text-center">
+                     <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-700/60 text-slate-400 mx-auto mb-2.5 flex items-center justify-center">${svgIcon('inbox', 'w-6 h-6')}</div>
+                     <div class="text-xs font-bold text-slate-700 dark:text-slate-200">Belum ada transaksi bulan ini</div>
+                     <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 mb-3">Catat pemasukan atau pengeluaran pertamamu sekarang.</div>
+                     <button onclick="openQuickTxModal()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-4 py-2 rounded-full inline-flex items-center gap-1.5">
+                       ${svgIcon('plus', 'w-3.5 h-3.5')} Catat Transaksi
+                     </button>
+                   </div>`
+                : displayedTxs.slice(0, 8).map(tx => renderTxItem(tx)).join('')
+              }
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function toggleHideBalance() {
+      appData.settings.hideBalance = !appData.settings.hideBalance;
+      saveData();
+      render();
+    }
+
+    function selectWalletFilter(id) {
+      state.selectedWalletFilter = id;
+      render();
+    }
+
+    // =========================================================================
+    // TAB 2: TRANSAKSI
+    // =========================================================================
+    function renderTransaksiPage() {
+      const monthLabel = `${String(state.activeMonth).padStart(2, '0')} / ${state.activeYear}`;
+      let list = state.txMonthScope === 'all'
+        ? [...appData.transactions].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
+        : getMonthTransactions(state.activeMonth, state.activeYear);
+
+      if (state.txTypeFilter !== 'all') list = list.filter(tx => tx.type === state.txTypeFilter);
+      if (state.txWalletFilter !== 'all') {
+        list = list.filter(tx => tx.type === 'transfer'
+          ? (tx.fromWalletId === state.txWalletFilter || tx.toWalletId === state.txWalletFilter)
+          : tx.walletId === state.txWalletFilter);
+      }
+      if (state.txSearch.trim()) {
+        const q = state.txSearch.toLowerCase();
+        list = list.filter(tx => {
+          const note = (tx.note || '').toLowerCase();
+          const cat = tx.categoryId ? getCategory(tx.categoryId).name.toLowerCase() : '';
+          const w = tx.walletId ? getWallet(tx.walletId).name.toLowerCase() : '';
+          const fw = tx.fromWalletId ? getWallet(tx.fromWalletId).name.toLowerCase() : '';
+          const tw = tx.toWalletId ? getWallet(tx.toWalletId).name.toLowerCase() : '';
+          return note.includes(q) || cat.includes(q) || w.includes(q) || fw.includes(q) || tw.includes(q);
+        });
+      }
+
+      const totIn = list.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+      const totOut = list.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+
+      const groups = {};
+      for (const tx of list) {
+        if (!groups[tx.date]) groups[tx.date] = [];
+        groups[tx.date].push(tx);
+      }
+      const dates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+
+      return `
+        <header class="bg-white dark:bg-slate-900 px-4 pt-5 pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between sticky top-0 z-20">
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Transaksi</h1>
+            <span class="bg-teal-100 dark:bg-teal-900/60 text-teal-800 dark:text-teal-300 text-[11px] font-extrabold px-2 py-0.5 rounded-full">${list.length}</span>
+          </div>
+          <button onclick="exportCSV()" class="bg-teal-50 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 text-[11px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1">
+            ${svgIcon('download', 'w-3.5 h-3.5')}
+            <span>CSV</span>
+          </button>
+        </header>
+
+        <div class="p-4 space-y-3">
+          <div class="flex gap-2">
+            <div class="flex-1 relative">
+              <span class="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2">${svgIcon('search', 'w-4 h-4')}</span>
+              <input id="tx-search-input" type="text" value="${escapeHtml(state.txSearch)}" oninput="onTxSearch(this.value)" placeholder="Cari catatan, kategori, dompet..."
+                class="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-slate-100 outline-none focus:border-teal-600" />
+            </div>
+            <button onclick="state.txMonthScope = state.txMonthScope === 'month' ? 'all' : 'month'; render()"
+              class="shrink-0 px-3 py-2 rounded-xl text-xs font-bold border transition ${state.txMonthScope === 'all' ? 'bg-teal-700 text-white border-teal-700' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'}">
+              ${state.txMonthScope === 'all' ? 'Semua' : monthLabel}
+            </button>
+          </div>
+
+          <div class="flex gap-2 overflow-x-auto no-scrollbar">
+            ${[['all','Semua'], ['income','Pemasukan'], ['expense','Pengeluaran'], ['transfer','Transfer']].map(([val, lbl]) => `
+              <button onclick="state.txTypeFilter='${val}';render()" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition ${state.txTypeFilter === val ? 'bg-teal-700 text-white' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">${lbl}</button>
+            `).join('')}
+          </div>
+
+          <div class="flex items-center gap-2">
+            <select onchange="state.txWalletFilter=this.value;render()" class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 outline-none">
+              <option value="all" ${state.txWalletFilter === 'all' ? 'selected' : ''}>Semua Dompet</option>
+              ${appData.wallets.map(w => `<option value="${w.id}" ${state.txWalletFilter === w.id ? 'selected' : ''}>${escapeHtml(w.name)}</option>`).join('')}
+            </select>
+            ${state.txMonthScope === 'month' ? `
+              <div class="flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-1.5 py-1.5 shrink-0">
+                <button onclick="changeMonth(-1)" class="p-0.5 hover:bg-slate-100 dark:hover:bg-slate-700 rounded">${svgIcon('chevron-left', 'w-4 h-4')}</button>
+                <span class="text-[11px] font-bold tabular-nums px-1">${monthLabel}</span>
+                <button onclick="changeMonth(1)" class="p-0.5 hover:bg-slate-100 dark:hover:bg-slate-700 rounded">${svgIcon('chevron-right', 'w-4 h-4')}</button>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-2.5 text-center">
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">Masuk</div>
+              <div class="text-xs font-extrabold text-teal-700 dark:text-teal-400 tabular-nums truncate">${formatRp(totIn)}</div>
+            </div>
+            <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-2.5 text-center">
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">Keluar</div>
+              <div class="text-xs font-extrabold text-rose-600 dark:text-rose-400 tabular-nums truncate">${formatRp(totOut)}</div>
+            </div>
+            <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 p-2.5 text-center">
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">Bersih</div>
+              <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 tabular-nums truncate">${formatRp(totIn - totOut)}</div>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            ${dates.length === 0
+              ? `<div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-8 text-center">
+                   <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-700 text-slate-400 mx-auto mb-2 flex items-center justify-center">${svgIcon('inbox', 'w-6 h-6')}</div>
+                   <div class="text-xs font-bold text-slate-700 dark:text-slate-200">Tidak ada transaksi</div>
+                   <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 mb-3">Belum ada catatan yang sesuai filter saat ini.</div>
+                   <button onclick="openQuickTxModal()" class="bg-teal-700 text-white text-xs font-bold px-4 py-2 rounded-full">+ Tambah Transaksi</button>
+                 </div>`
+              : dates.map(d => {
+                const items = groups[d];
+                const dayNet = items.reduce((s, t) => t.type === 'income' ? s + Number(t.amount) : t.type === 'expense' ? s - Number(t.amount) : s, 0);
+                return `
+                  <div>
+                    <div class="flex items-center justify-between px-1 mb-1.5">
+                      <span class="text-xs font-bold text-slate-600 dark:text-slate-400">${formatDateIndo(d, true)}</span>
+                      <span class="text-[11px] font-bold tabular-nums ${dayNet >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-rose-600 dark:text-rose-400'}">${dayNet >= 0 ? '+' : ''}${formatRp(dayNet)}</span>
+                    </div>
+                    <div class="space-y-2">${items.map(tx => renderTxItem(tx)).join('')}</div>
+                  </div>
+                `;
+              }).join('')
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function onTxSearch(val) {
+      state.txSearch = val;
+      const el = document.getElementById('tx-search-input');
+      const pos = el ? el.selectionStart : 0;
+      render();
+      const newEl = document.getElementById('tx-search-input');
+      if (newEl) { newEl.focus(); newEl.setSelectionRange(pos, pos); }
+    }
+
+    // =========================================================================
+    // TAB 3: STATISTIK (MODERN BENTO KPI + DONUT + BAR/LINE TREND)
+    // =========================================================================
+    function renderStatistikPage() {
+      const m = state.activeMonth, y = state.activeYear;
+      const monthLabel = `${String(m).padStart(2, '0')} / ${y}`;
+      const curSum = getMonthSummary(m, y);
+      const prev = getPrevMonth(m, y);
+      const prevSum = getMonthSummary(prev.month, prev.year);
+
+      const isExp = state.statType === 'expense';
+      const curVal = isExp ? curSum.expense : curSum.income;
+      const prevVal = isExp ? prevSum.expense : prevSum.income;
+
+      // % comparison badge
+      let compBadge = '';
+      if (prevVal > 0) {
+        const diffPct = Math.round(((curVal - prevVal) / prevVal) * 100);
+        const up = diffPct > 0;
+        const badgeCls = isExp
+          ? (up ? 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300' : 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300')
+          : (up ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300' : 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300');
+        compBadge = `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${badgeCls}">${up ? '+' : ''}${diffPct}% vs bln lalu</span>`;
+      }
+
+      const daysInMonth = new Date(y, m, 0).getDate();
+      const today = new Date();
+      const divisorDays = (y === today.getFullYear() && m === today.getMonth() + 1) ? Math.max(1, today.getDate()) : daysInMonth;
+      const dailyAvg = curVal > 0 ? Math.round(curVal / divisorDays) : 0;
+
+      const savingsRatio = curSum.income > 0 ? Math.round(((curSum.income - curSum.expense) / curSum.income) * 100) : 0;
+      const ratioColor = savingsRatio > 20 ? 'text-teal-700 dark:text-teal-400' : savingsRatio >= 0 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400';
+
+      const filteredTxs = curSum.txs.filter(t => t.type === state.statType);
+      const maxTx = filteredTxs.length ? filteredTxs.reduce((a, b) => Number(a.amount) >= Number(b.amount) ? a : b) : null;
+
+      // Category breakdown
+      const catMap = {};
+      for (const tx of filteredTxs) {
+        if (!catMap[tx.categoryId]) catMap[tx.categoryId] = { amount: 0, count: 0 };
+        catMap[tx.categoryId].amount += Number(tx.amount);
+        catMap[tx.categoryId].count++;
+      }
+      const breakdown = Object.entries(catMap).sort((a, b) => b[1].amount - a[1].amount);
+
+      return `
+        <header class="bg-white dark:bg-slate-900 px-4 pt-5 pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between sticky top-0 z-20">
+          <h1 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Statistik</h1>
+          <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 rounded-full px-2.5 py-1 border border-slate-200/70 dark:border-slate-700">
+            <button onclick="changeMonth(-1)" class="p-0.5 hover:bg-white dark:hover:bg-slate-700 rounded-full">${svgIcon('chevron-left', 'w-3.5 h-3.5')}</button>
+            <span class="text-xs font-bold tabular-nums">${monthLabel}</span>
+            <button onclick="changeMonth(1)" class="p-0.5 hover:bg-white dark:hover:bg-slate-700 rounded-full">${svgIcon('chevron-right', 'w-3.5 h-3.5')}</button>
+          </div>
+        </header>
+
+        <div class="p-4 space-y-4">
+          <!-- Segmented Pill Toggle -->
+          <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-1 rounded-2xl grid grid-cols-2 gap-1 shadow-sm">
+            <button onclick="state.statType='expense';render()" class="py-2 rounded-xl text-xs font-bold transition ${isExp ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}">Pengeluaran</button>
+            <button onclick="state.statType='income';render()" class="py-2 rounded-xl text-xs font-bold transition ${!isExp ? 'bg-teal-700 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}">Pemasukan</button>
+          </div>
+
+          <!-- Bento KPI 2x2 Grid -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-3.5 shadow-sm">
+              <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Bulan Ini</div>
+              <div class="text-base font-extrabold tabular-nums mt-1 ${isExp ? 'text-rose-600 dark:text-rose-400' : 'text-teal-700 dark:text-teal-400'} truncate">${formatRp(curVal)}</div>
+              <div class="mt-1.5 min-h-[18px]">${compBadge || `<span class="text-[10px] text-slate-400">Belum ada pembanding</span>`}</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-3.5 shadow-sm">
+              <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Rata-rata Harian</div>
+              <div class="text-base font-extrabold text-slate-900 dark:text-slate-100 tabular-nums mt-1 truncate">${formatRp(dailyAvg)}</div>
+              <div class="text-[10px] text-slate-400 mt-1.5">Dihitung / ${divisorDays} hari</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-3.5 shadow-sm">
+              <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Rasio Tabungan</div>
+              <div class="text-base font-extrabold tabular-nums mt-1 ${ratioColor}">${curSum.income > 0 ? savingsRatio + '%' : '0%'}</div>
+              <div class="text-[10px] text-slate-400 mt-1.5">${savingsRatio >= 20 ? 'Sangat Sehat' : savingsRatio >= 0 ? 'Cukup Aman' : 'Perlu Hemat'}</div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-3.5 shadow-sm">
+              <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Transaksi Terbesar</div>
+              <div class="text-base font-extrabold text-slate-900 dark:text-slate-100 tabular-nums mt-1 truncate">${maxTx ? formatRp(maxTx.amount) : 'Rp 0'}</div>
+              <div class="text-[10px] text-slate-400 mt-1.5 truncate">${maxTx ? escapeHtml(getCategory(maxTx.categoryId).name) : 'Belum ada data'}</div>
+            </div>
+          </div>
+
+          <!-- Donut Chart Modern Card -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
+            <h2 class="font-extrabold text-slate-900 dark:text-slate-100 text-sm mb-3">Distribusi ${isExp ? 'Pengeluaran' : 'Pemasukan'}</h2>
+            <div class="relative w-52 h-52 mx-auto">
+              <canvas id="donut-chart"></canvas>
+              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-4 text-center">
+                <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Total</span>
+                <span class="text-sm font-extrabold text-slate-900 dark:text-slate-100 tabular-nums mt-0.5 truncate max-w-full">${formatRp(curVal)}</span>
+                <span class="text-[10px] text-slate-400 mt-0.5">${filteredTxs.length} transaksi</span>
+              </div>
+            </div>
+
+            <!-- Category Ranking List -->
+            <div class="mt-4 space-y-3 pt-3 border-t border-slate-100 dark:border-slate-700/70">
+              ${breakdown.length === 0
+                ? `<div class="text-center py-3">
+                     <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Belum ada transaksi ${isExp ? 'pengeluaran' : 'pemasukan'} bulan ini.</p>
+                     <button onclick="openQuickTxModal(null, { type: '${state.statType}' })" class="text-xs font-bold text-teal-700 dark:text-teal-400 hover:underline">+ Catat Sekarang</button>
+                   </div>`
+                : breakdown.map(([catId, info]) => {
+                    const cat = getCategory(catId);
+                    const cObj = getColorObj(cat.color);
+                    const pct = curVal > 0 ? Math.round((info.amount / curVal) * 100) : 0;
+                    return `
+                      <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:${getCatBg(cObj)}; color:${cObj.text};">
+                          ${svgIcon(cat.icon, 'w-5 h-5')}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                          <div class="flex items-center justify-between gap-2 mb-1">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                              <span class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">${escapeHtml(cat.name)}</span>
+                              <span class="text-[10px] text-slate-400 shrink-0">${info.count}x</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                              <span class="text-xs font-extrabold text-slate-900 dark:text-slate-100 tabular-nums">${formatRp(info.amount)}</span>
+                              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 tabular-nums">${pct}%</span>
+                            </div>
+                          </div>
+                          <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
+                            <div class="h-full rounded-full transition-all duration-500" style="width:${pct}%; background:${cObj.text};"></div>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')
+              }
+            </div>
+          </div>
+
+          <!-- 6-Month Cashflow Chart Card -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-sm">Arus Kas 6 Bulan</h3>
+              <div class="flex bg-slate-100 dark:bg-slate-700 p-0.5 rounded-lg">
+                <button onclick="state.statChartMode='bar';render()" class="px-2.5 py-1 rounded-md text-[10px] font-bold transition ${state.statChartMode === 'bar' ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-sm' : 'text-slate-500 dark:text-slate-400'}">Batang</button>
+                <button onclick="state.statChartMode='line';render()" class="px-2.5 py-1 rounded-md text-[10px] font-bold transition ${state.statChartMode === 'line' ? 'bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-sm' : 'text-slate-500 dark:text-slate-400'}">Garis</button>
+              </div>
+            </div>
+            <div class="h-52">
+              <canvas id="trend-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- Shortcuts -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="openSubPage('anggaran')" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 flex items-center gap-2.5 shadow-sm">
+              <span class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">${svgIcon('pie-chart', 'w-4 h-4')}</span>
+              <div class="text-left min-w-0">
+                <div class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">Anggaran</div>
+                <div class="text-[10px] text-slate-400">${appData.budgets.length} kategori</div>
+              </div>
+            </button>
+            <button onclick="openSubPage('tabungan')" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 flex items-center gap-2.5 shadow-sm">
+              <span class="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 flex items-center justify-center shrink-0">${svgIcon('target', 'w-4 h-4')}</span>
+              <div class="text-left min-w-0">
+                <div class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">Tabungan</div>
+                <div class="text-[10px] text-slate-400">${appData.goals.length} target</div>
+              </div>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function initStatistikCharts() {
+      const isDark = state.dark;
+      const borderCol = isDark ? '#1e293b' : '#ffffff';
+      const tickCol = isDark ? '#94a3b8' : '#64748b';
+      const gridCol = isDark ? 'rgba(148,163,184,0.15)' : 'rgba(100,116,139,0.14)';
+
+      // Donut Chart
+      const donutCanvas = document.getElementById('donut-chart');
+      if (donutCanvas) {
+        if (state.donutChart) state.donutChart.destroy();
+        const txs = getMonthTransactions(state.activeMonth, state.activeYear).filter(t => t.type === state.statType);
+        const map = {};
+        for (const tx of txs) map[tx.categoryId] = (map[tx.categoryId] || 0) + Number(tx.amount);
+        const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
+
+        const hasData = entries.length > 0;
+        state.donutChart = new Chart(donutCanvas, {
+          type: 'doughnut',
+          data: {
+            labels: hasData ? entries.map(([id]) => getCategory(id).name) : ['Kosong'],
+            datasets: [{
+              data: hasData ? entries.map(([, v]) => v) : [1],
+              backgroundColor: hasData
+                ? entries.map(([id]) => getColorObj(getCategory(id).color).text)
+                : [isDark ? '#334155' : '#e2e8f0'],
+              borderWidth: hasData ? 3 : 0,
+              borderColor: borderCol,
+              borderRadius: hasData ? 6 : 0,
+            }]
+          },
+          options: {
+            cutout: '70%',
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                enabled: hasData,
+                backgroundColor: isDark ? '#0f172a' : '#1e293b',
+                callbacks: { label: (ctx) => ` ${ctx.label}: ${formatRp(ctx.raw)}` }
+              }
+            }
+          }
+        });
+      }
+
+      // 6-Month Bar / Line Chart
+      const trendCanvas = document.getElementById('trend-chart');
+      if (trendCanvas) {
+        if (state.trendChart) state.trendChart.destroy();
+        const labels = [], incData = [], expData = [];
+        for (let i = 5; i >= 0; i--) {
+          let m = state.activeMonth - i;
+          let y = state.activeYear;
+          while (m < 1) { m += 12; y--; }
+          const sum = getMonthSummary(m, y);
+          labels.push(MONTH_SHORT[m - 1]);
+          incData.push(sum.income);
+          expData.push(sum.expense);
+        }
+
+        const isLine = state.statChartMode === 'line';
+        const ctx = trendCanvas.getContext('2d');
+        let incFill = '#0f766e', expFill = '#e11d48';
+        if (isLine) {
+          const g1 = ctx.createLinearGradient(0, 0, 0, 180);
+          g1.addColorStop(0, 'rgba(15,118,110,0.28)');
+          g1.addColorStop(1, 'rgba(15,118,110,0.0)');
+          incFill = g1;
+          const g2 = ctx.createLinearGradient(0, 0, 0, 180);
+          g2.addColorStop(0, 'rgba(225,29,72,0.24)');
+          g2.addColorStop(1, 'rgba(225,29,72,0.0)');
+          expFill = g2;
+        }
+
+        state.trendChart = new Chart(trendCanvas, {
+          type: isLine ? 'line' : 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Pemasukan',
+                data: incData,
+                backgroundColor: incFill,
+                borderColor: '#0f766e',
+                borderWidth: isLine ? 2.5 : 0,
+                borderRadius: isLine ? 0 : 8,
+                tension: 0.38,
+                fill: isLine,
+                pointRadius: isLine ? 3.5 : 0,
+                pointBackgroundColor: '#0f766e',
+              },
+              {
+                label: 'Pengeluaran',
+                data: expData,
+                backgroundColor: expFill,
+                borderColor: '#e11d48',
+                borderWidth: isLine ? 2.5 : 0,
+                borderRadius: isLine ? 0 : 8,
+                tension: 0.38,
+                fill: isLine,
+                pointRadius: isLine ? 3.5 : 0,
+                pointBackgroundColor: '#e11d48',
+              },
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  boxWidth: 10,
+                  boxHeight: 10,
+                  usePointStyle: true,
+                  color: tickCol,
+                  font: { size: 11, weight: '600' }
+                }
+              },
+              tooltip: {
+                backgroundColor: isDark ? '#0f172a' : '#1e293b',
+                callbacks: { label: (c) => ` ${c.dataset.label}: ${formatRp(c.raw)}` }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                border: { display: false, dash: [4, 4] },
+                grid: { color: gridCol },
+                ticks: {
+                  color: tickCol,
+                  font: { size: 10 },
+                  callback: v => v >= 1000000 ? (v / 1000000).toFixed(1) + 'jt' : v >= 1000 ? (v / 1000) + 'k' : v
+                }
+              },
+              x: {
+                grid: { display: false },
+                ticks: { color: tickCol, font: { size: 11, weight: '600' } }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // TAB 4: KALENDER (MODERN ROUNDED GRID + DAILY SHEET)
+    // =========================================================================
+    function renderKalenderPage() {
+      const m = state.activeMonth, y = state.activeYear;
+      const summary = getMonthSummary(m, y);
+      const todayStr = getTodayStr();
+      const firstDay = new Date(y, m - 1, 1).getDay(); // 0=Min
+      const daysInMonth = new Date(y, m, 0).getDate();
+
+      const byDay = {};
+      for (const tx of summary.txs) {
+        const d = Number(tx.date.split('-')[2]);
+        if (!byDay[d]) byDay[d] = { inc: 0, exp: 0, trf: 0, count: 0 };
+        byDay[d].count++;
+        if (tx.type === 'income') byDay[d].inc += Number(tx.amount);
+        else if (tx.type === 'expense') byDay[d].exp += Number(tx.amount);
+        else if (tx.type === 'transfer') byDay[d].trf += Number(tx.amount);
+      }
+
+      let cells = '';
+      for (let i = 0; i < firstDay; i++) cells += `<div class="h-12"></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayOfWeek = (firstDay + d - 1) % 7;
+        const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+        const isToday = dateStr === todayStr;
+        const isSel = dateStr === state.selectedDate;
+        const info = byDay[d];
+
+        let cellCls = 'text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/60';
+        if (isSel) cellCls = 'bg-teal-700 dark:bg-teal-600 text-white shadow-md shadow-teal-900/25';
+        else if (info?.count > 0) cellCls = 'bg-teal-50/70 dark:bg-teal-950/50 text-slate-900 dark:text-slate-100';
+        else if (isWeekend) cellCls = 'text-rose-500/80 dark:text-rose-400/80 hover:bg-slate-100 dark:hover:bg-slate-700/60';
+
+        cells += `
+          <button onclick="state.selectedDate='${dateStr}';render()"
+            class="h-12 rounded-2xl flex flex-col items-center justify-center relative transition active:scale-95 ${cellCls} ${isToday && !isSel ? 'ring-2 ring-teal-500 dark:ring-teal-400' : ''}">
+            <span class="text-xs font-bold leading-none">${d}</span>
+            <div class="flex items-center gap-1 mt-1.5 h-1.5">
+              ${info?.inc > 0 ? `<span class="w-1.5 h-1.5 rounded-full ${isSel ? 'bg-emerald-200' : 'bg-teal-600 dark:bg-teal-400'}"></span>` : ''}
+              ${info?.exp > 0 ? `<span class="w-1.5 h-1.5 rounded-full ${isSel ? 'bg-rose-200' : 'bg-rose-500'}"></span>` : ''}
+              ${info?.trf > 0 ? `<span class="w-1.5 h-1.5 rounded-full ${isSel ? 'bg-sky-200' : 'bg-blue-500'}"></span>` : ''}
+            </div>
+          </button>
+        `;
+      }
+
+      // Selected day transactions
+      const selTxs = appData.transactions
+        .filter(t => t.date === state.selectedDate)
+        .sort((a, b) => b.id.localeCompare(a.id));
+      const dayIn = selTxs.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+      const dayOut = selTxs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+      const dayNet = dayIn - dayOut;
+
+      return `
+        <header class="bg-white dark:bg-slate-900 px-4 pt-5 pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 sticky top-0 z-20">
+          <h1 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Kalender</h1>
+          <div class="flex items-center gap-1.5">
+            <button onclick="goTodayCalendar()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-teal-50 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300">Hari Ini</button>
+            <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 rounded-full px-2 py-1 border border-slate-200/70 dark:border-slate-700">
+              <button onclick="changeMonth(-1)" class="p-0.5">${svgIcon('chevron-left', 'w-3.5 h-3.5')}</button>
+              <span class="text-[11px] font-bold px-0.5">${MONTH_SHORT[m - 1]} ${y}</span>
+              <button onclick="changeMonth(1)" class="p-0.5">${svgIcon('chevron-right', 'w-3.5 h-3.5')}</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="p-4 space-y-4">
+          <!-- Monthly Summary Strip -->
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-2.5 text-center shadow-sm">
+              <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Masuk</div>
+              <div class="text-xs font-extrabold text-teal-700 dark:text-teal-400 tabular-nums truncate mt-0.5">${formatRp(summary.income)}</div>
+            </div>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-2.5 text-center shadow-sm">
+              <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Keluar</div>
+              <div class="text-xs font-extrabold text-rose-600 dark:text-rose-400 tabular-nums truncate mt-0.5">${formatRp(summary.expense)}</div>
+            </div>
+            <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-2.5 text-center shadow-sm">
+              <div class="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Selisih</div>
+              <div class="text-xs font-extrabold tabular-nums truncate mt-0.5 ${summary.net >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-rose-600 dark:text-rose-400'}">${formatRp(summary.net)}</div>
+            </div>
+          </div>
+
+          <!-- Calendar Card -->
+          <div class="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-3.5 shadow-sm">
+            <div class="grid grid-cols-7 text-center text-[11px] font-bold mb-2">
+              <div class="text-rose-500">Min</div>
+              <div class="text-slate-400">Sen</div>
+              <div class="text-slate-400">Sel</div>
+              <div class="text-slate-400">Rab</div>
+              <div class="text-slate-400">Kam</div>
+              <div class="text-slate-400">Jum</div>
+              <div class="text-rose-500">Sab</div>
+            </div>
+            <div class="grid grid-cols-7 gap-1">${cells}</div>
+            <!-- Mini Legend -->
+            <div class="flex items-center justify-center gap-4 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-700 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-teal-600 dark:bg-teal-400"></span> Masuk</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Keluar</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span> Transfer</span>
+            </div>
+          </div>
+
+          <!-- Daily Detail Sheet -->
+          <div class="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-sm font-extrabold text-slate-900 dark:text-slate-100">${formatDateIndo(state.selectedDate, true)}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">${selTxs.length} transaksi tercatat</div>
+              </div>
+              <button onclick="openQuickTxModal(null, { date: '${state.selectedDate}' })"
+                class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold px-3.5 py-2 rounded-full flex items-center gap-1 shrink-0 active:scale-95 transition">
+                ${svgIcon('plus', 'w-3.5 h-3.5')}
+                <span>Catat</span>
+              </button>
+            </div>
+
+            <!-- Daily Chips -->
+            <div class="flex gap-2 overflow-x-auto no-scrollbar">
+              <span class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 tabular-nums">Masuk: ${formatRp(dayIn)}</span>
+              <span class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 tabular-nums">Keluar: ${formatRp(dayOut)}</span>
+              <span class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 tabular-nums">Bersih: ${formatRp(dayNet)}</span>
+            </div>
+
+            <!-- List -->
+            <div class="space-y-2 pt-1">
+              ${selTxs.length === 0
+                ? `<div class="py-6 text-center text-xs text-slate-500 dark:text-slate-400">Belum ada transaksi pada tanggal ini.</div>`
+                : selTxs.map(tx => renderTxItem(tx)).join('')
+              }
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // SUB-PAGE: AKUN & DOMPET
+    // =========================================================================
+    function renderDompetPage() {
+      const totalSaldo = getTotalBalance();
+      return `
+        <header class="bg-white dark:bg-slate-900 px-4 pt-5 pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3 sticky top-0 z-20">
+          <button onclick="switchTab('ringkasan')" class="w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center">${svgIcon('arrow-left', 'w-5 h-5')}</button>
+          <div>
+            <h1 class="text-base font-extrabold leading-tight">Akun & Dompet</h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Kelola saldo uang tunai, bank, dan e-wallet</p>
+          </div>
+        </header>
+
+        <div class="p-4 space-y-3">
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 flex items-center justify-between shadow-sm">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Semua Saldo</div>
+              <div class="text-2xl font-extrabold text-teal-700 dark:text-teal-400 tabular-nums mt-0.5">${formatRp(totalSaldo)}</div>
+            </div>
+            <button onclick="openQuickTxModal(null, { type: 'transfer' })" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-full flex items-center gap-1.5 shadow-sm active:scale-95 transition">
+              ${svgIcon('arrow-left-right', 'w-4 h-4')}
+              <span>Transfer</span>
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            ${appData.wallets.map(w => {
+              const bal = getWalletBalance(w.id);
+              const ic = w.type === 'Bank' ? 'landmark' : w.type === 'E-Wallet' ? 'smartphone' : 'banknote';
+              const icCls = w.type === 'Bank' ? 'bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400'
+                : w.type === 'E-Wallet' ? 'bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400'
+                : 'bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400';
+              return `
+                <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-3.5 flex items-center gap-3 shadow-sm">
+                  <div class="w-11 h-11 rounded-full ${icCls} flex items-center justify-center shrink-0">${svgIcon(ic, 'w-5 h-5')}</div>
+                  <div class="flex-1 min-w-0">
+                    <div class="font-bold text-slate-900 dark:text-slate-100 text-sm truncate">${escapeHtml(w.name)}</div>
+                    <div class="flex items-center gap-2 mt-1 flex-wrap">
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${icCls}">${escapeHtml(w.type)}</span>
+                      <span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">Awal: ${formatRp(w.initialBalance)}</span>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="font-extrabold text-sm text-teal-700 dark:text-teal-400 tabular-nums mb-1">${formatRp(bal)}</div>
+                    <div class="flex items-center justify-end gap-1">
+                      <button onclick="openWalletModal('${w.id}')" class="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700">${svgIcon('pencil', 'w-3.5 h-3.5')}</button>
+                      <button onclick="deleteWallet('${w.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30">${svgIcon('trash', 'w-3.5 h-3.5')}</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function openWalletModal(editId = null) {
+      const existing = editId ? appData.wallets.find(w => w.id === editId) : null;
+      const root = document.getElementById('modal-root');
+      const wrap = document.createElement('div');
+      wrap.className = 'fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
+      wrap.innerHTML = `
+        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl p-5 animate-slide-up">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base">${existing ? 'Edit Dompet' : 'Tambah Dompet Baru'}</h3>
+            <button id="wm-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Nama Dompet / Akun</label>
+              <input id="wm-name" type="text" value="${existing ? escapeHtml(existing.name) : ''}" placeholder="Contoh: Bank BRI, OVO, ShopeePay"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-medium outline-none focus:border-teal-600" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Tipe Dompet</label>
+              <select id="wm-type" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-medium outline-none">
+                <option value="Bank" ${existing?.type === 'Bank' ? 'selected' : ''}>Bank</option>
+                <option value="E-Wallet" ${existing?.type === 'E-Wallet' ? 'selected' : ''}>E-Wallet</option>
+                <option value="Tunai" ${existing?.type === 'Tunai' ? 'selected' : ''}>Tunai</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Saldo Awal (Rp)</label>
+              <input id="wm-init" type="number" value="${existing ? existing.initialBalance : 0}" placeholder="0"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-bold tabular-nums outline-none focus:border-teal-600" />
+            </div>
+            <button id="wm-save" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm mt-2">${existing ? 'Simpan Perubahan' : 'Tambah Dompet'}</button>
+          </div>
+        </div>
+      `;
+      root.appendChild(wrap);
+      wrap.querySelector('#wm-close').onclick = () => wrap.remove();
+      wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+      wrap.querySelector('#wm-save').onclick = () => {
+        const name = wrap.querySelector('#wm-name').value.trim();
+        const type = wrap.querySelector('#wm-type').value;
+        const initialBalance = Number(wrap.querySelector('#wm-init').value) || 0;
+        if (!name) return showToast('Nama dompet wajib diisi', 'error');
+        if (existing) {
+          existing.name = name;
+          existing.type = type;
+          existing.initialBalance = initialBalance;
+          showToast('Dompet diperbarui');
+        } else {
+          appData.wallets.push({ id: uid('w'), name, type, initialBalance });
+          showToast('Dompet baru ditambahkan');
+        }
+        saveData();
+        wrap.remove();
+        render();
+      };
+    }
+
+    function deleteWallet(id) {
+      if (appData.wallets.length <= 1) return showToast('Minimal harus ada 1 dompet aktif', 'error');
+      const w = appData.wallets.find(x => x.id === id);
+      showConfirmModal('Hapus Dompet?', `Dompet "${w?.name}" akan dihapus.`, () => {
+        appData.wallets = appData.wallets.filter(x => x.id !== id);
+        if (state.selectedWalletFilter === id) state.selectedWalletFilter = 'all';
+        saveData();
+        showToast('Dompet dihapus');
+        render();
+      });
+    }
+
+    // =========================================================================
+    // SUB-PAGE: ANGGARAN BULANAN
+    // =========================================================================
+    function renderAnggaranPage() {
+      const monthLabel = `${MONTH_NAMES[state.activeMonth - 1]} ${state.activeYear}`;
+      const monthTxs = getMonthTransactions(state.activeMonth, state.activeYear);
+
+      return `
+        <header class="bg-white dark:bg-slate-900 px-4 pt-5 pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between sticky top-0 z-20">
+          <div class="flex items-center gap-3">
+            <button onclick="switchTab('ringkasan')" class="w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center">${svgIcon('arrow-left', 'w-5 h-5')}</button>
+            <div>
+              <h1 class="text-base font-extrabold leading-tight">Anggaran</h1>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">${monthLabel}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1">
+            <button onclick="changeMonth(-1)" class="w-7 h-7 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center">${svgIcon('chevron-left', 'w-4 h-4')}</button>
+            <button onclick="changeMonth(1)" class="w-7 h-7 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center">${svgIcon('chevron-right', 'w-4 h-4')}</button>
+          </div>
+        </header>
+
+        <div class="p-4 space-y-3">
+          <div>
+            <h2 class="font-extrabold text-slate-900 dark:text-slate-100 text-lg">Anggaran Bulanan</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Kendalikan pengeluaran agar tidak melebihi batas</p>
+          </div>
+
+          <div class="space-y-3">
+            ${appData.budgets.length === 0
+              ? `<div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-8 text-center">
+                   <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-900/30 text-amber-500 mx-auto mb-2.5 flex items-center justify-center">${svgIcon('pie-chart', 'w-6 h-6')}</div>
+                   <div class="text-xs font-bold text-slate-700 dark:text-slate-200">Belum ada anggaran</div>
+                   <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 mb-3">Tetapkan batas pengeluaran per kategori agar lebih hemat.</div>
+                   <button onclick="openBudgetModal()" class="bg-teal-700 text-white text-xs font-bold px-4 py-2 rounded-full">+ Buat Anggaran</button>
+                 </div>`
+              : appData.budgets.map(b => {
+                const cat = getCategory(b.categoryId);
+                const cObj = getColorObj(cat.color);
+                const spent = monthTxs
+                  .filter(tx => tx.type === 'expense' && tx.categoryId === b.categoryId)
+                  .reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
+                const pct = b.amount > 0 ? Math.min(100, Math.round((spent / b.amount) * 100)) : 0;
+                const rawPct = b.amount > 0 ? (spent / b.amount) * 100 : 0;
+                const diff = b.amount - spent;
+                let badgeText = 'Aman', badgeCls = 'bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300', barCls = 'bg-teal-600';
+                if (rawPct > 100) {
+                  badgeText = 'Melebihi'; badgeCls = 'bg-rose-50 dark:bg-rose-900/40 text-rose-600 dark:text-rose-300'; barCls = 'bg-rose-500';
+                } else if (rawPct >= 80) {
+                  badgeText = 'Hati-hati'; badgeCls = 'bg-amber-50 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300'; barCls = 'bg-amber-500';
+                }
+                return `
+                  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
+                    <div class="flex items-start justify-between gap-2 mb-3">
+                      <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:${getCatBg(cObj)}; color:${cObj.text};">${svgIcon(cat.icon, 'w-5 h-5')}</div>
+                        <div>
+                          <div class="font-bold text-slate-900 dark:text-slate-100 text-sm">${escapeHtml(cat.name)}</div>
+                          <span class="inline-block text-[10px] font-bold px-2 py-0.5 rounded-md mt-0.5 ${badgeCls}">${badgeText}</span>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-1">
+                        <button onclick="openBudgetModal('${b.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700">${svgIcon('pencil', 'w-4 h-4')}</button>
+                        <button onclick="deleteBudget('${b.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30">${svgIcon('trash', 'w-4 h-4')}</button>
+                      </div>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden mb-2.5">
+                      <div class="h-full ${barCls} rounded-full transition-all duration-300" style="width:${pct}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] mb-1">
+                      <span class="text-slate-500 dark:text-slate-400 tabular-nums">Terpakai: <b class="text-slate-700 dark:text-slate-200">${formatRp(spent)}</b></span>
+                      <span class="font-bold text-slate-900 dark:text-slate-100 tabular-nums">Anggaran: ${formatRp(b.amount)}</span>
+                    </div>
+                    <div class="text-[11px] font-bold tabular-nums ${diff >= 0 ? 'text-teal-700 dark:text-teal-400' : 'text-rose-600 dark:text-rose-400'}">
+                      ${diff >= 0 ? `Sisa anggaran: ${formatRp(diff)}` : `Melebihi anggaran: ${formatRp(Math.abs(diff))}`}
+                    </div>
+                  </div>
+                `;
+              }).join('')
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function openBudgetModal(editId = null) {
+      const existing = editId ? appData.budgets.find(b => b.id === editId) : null;
+      const expCats = appData.categories.filter(c => c.type === 'expense');
+      const root = document.getElementById('modal-root');
+      const wrap = document.createElement('div');
+      wrap.className = 'fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
+      wrap.innerHTML = `
+        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl p-5 animate-slide-up">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base">${existing ? 'Edit Anggaran' : 'Tambah Anggaran'}</h3>
+            <button id="bm-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Kategori Pengeluaran</label>
+              <select id="bm-cat" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-medium outline-none">
+                ${expCats.map(c => `<option value="${c.id}" ${existing?.categoryId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Batas Anggaran / Bulan (Rp)</label>
+              <input id="bm-amount" type="number" value="${existing ? existing.amount : ''}" placeholder="500000"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-bold tabular-nums outline-none focus:border-teal-600" />
+            </div>
+            <button id="bm-save" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm mt-2">Simpan Anggaran</button>
+          </div>
+        </div>
+      `;
+      root.appendChild(wrap);
+      wrap.querySelector('#bm-close').onclick = () => wrap.remove();
+      wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+      wrap.querySelector('#bm-save').onclick = () => {
+        const categoryId = wrap.querySelector('#bm-cat').value;
+        const amount = Number(wrap.querySelector('#bm-amount').value) || 0;
+        if (amount <= 0) return showToast('Nominal anggaran harus lebih dari 0', 'error');
+        if (existing) {
+          existing.categoryId = categoryId;
+          existing.amount = amount;
+          showToast('Anggaran diperbarui');
+        } else {
+          const dup = appData.budgets.find(b => b.categoryId === categoryId);
+          if (dup) dup.amount = amount;
+          else appData.budgets.push({ id: uid('b'), categoryId, amount });
+          showToast('Anggaran ditambahkan');
+        }
+        saveData();
+        wrap.remove();
+        render();
+      };
+    }
+
+    function deleteBudget(id) {
+      showConfirmModal('Hapus Anggaran?', 'Batas anggaran untuk kategori ini akan dihapus.', () => {
+        appData.budgets = appData.budgets.filter(b => b.id !== id);
+        saveData();
+        showToast('Anggaran dihapus');
+        render();
+      });
+    }
+
+    // =========================================================================
+    // SUB-PAGE: TARGET TABUNGAN
+    // =========================================================================
+    function renderTabunganPage() {
+      const doneList = appData.goals.filter(s => s.saved >= s.target && s.target > 0);
+      const ongoingList = appData.goals.filter(s => s.saved < s.target || s.target === 0);
+      let list = appData.goals;
+      if (state.goalsFilter === 'ongoing') list = ongoingList;
+      if (state.goalsFilter === 'completed') list = doneList;
+
+      return `
+        <header class="bg-white dark:bg-slate-900 px-4 pt-5 pb-3 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3 sticky top-0 z-20">
+          <button onclick="switchTab('ringkasan')" class="w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center">${svgIcon('arrow-left', 'w-5 h-5')}</button>
+          <div>
+            <h1 class="text-base font-extrabold leading-tight">Target Tabungan</h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Wujudkan impian Anda secara terencana</p>
+          </div>
+        </header>
+
+        <div class="p-4 space-y-3.5">
+          <div class="flex gap-2 overflow-x-auto no-scrollbar">
+            <button onclick="state.goalsFilter='all';render()" class="shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition ${state.goalsFilter === 'all' ? 'bg-teal-700 text-white' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'}">Semua (${appData.goals.length})</button>
+            <button onclick="state.goalsFilter='ongoing';render()" class="shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition ${state.goalsFilter === 'ongoing' ? 'bg-teal-700 text-white' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'}">Berjalan (${ongoingList.length})</button>
+            <button onclick="state.goalsFilter='completed';render()" class="shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition ${state.goalsFilter === 'completed' ? 'bg-teal-700 text-white' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'}">Target Tercapai (${doneList.length})</button>
+          </div>
+
+          <div class="space-y-3">
+            ${list.length === 0
+              ? `<div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-8 text-center">
+                   <div class="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-900/40 text-teal-600 dark:text-teal-400 mx-auto mb-2.5 flex items-center justify-center">${svgIcon('target', 'w-6 h-6')}</div>
+                   <div class="text-xs font-bold text-slate-700 dark:text-slate-200">Belum ada target tabungan</div>
+                   <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 mb-3">Buat target dana darurat, gadget, atau liburan.</div>
+                   <button onclick="openGoalModal()" class="bg-teal-700 text-white text-xs font-bold px-4 py-2 rounded-full">+ Buat Target</button>
+                 </div>`
+              : list.map(s => {
+                const pct = s.target > 0 ? Math.min(100, Math.round((s.saved / s.target) * 100)) : 0;
+                const canWithdraw = s.saved > 0;
+                return `
+                  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                      <div class="font-bold text-slate-900 dark:text-slate-100 text-sm truncate">${escapeHtml(s.name)}</div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="bg-teal-50 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 text-[11px] font-extrabold px-2 py-0.5 rounded-md tabular-nums">${pct}%</span>
+                        <button onclick="openGoalModal('${s.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700">${svgIcon('pencil', 'w-3.5 h-3.5')}</button>
+                        <button onclick="deleteGoal('${s.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30">${svgIcon('trash', 'w-3.5 h-3.5')}</button>
+                      </div>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden mb-2.5">
+                      <div class="h-full bg-teal-600 rounded-full transition-all duration-300" style="width:${pct}%"></div>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] mb-3.5">
+                      <span class="font-bold text-teal-700 dark:text-teal-400 tabular-nums">Terkumpul: ${formatRp(s.saved)}</span>
+                      <span class="text-slate-600 dark:text-slate-300 font-semibold tabular-nums">Target: ${formatRp(s.target)}</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                      <button onclick="openGoalActionModal('${s.id}', 'deposit')" class="py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
+                        ${svgIcon('plus', 'w-4 h-4')} Setor Tabungan
+                      </button>
+                      <button onclick="${canWithdraw ? `openGoalActionModal('${s.id}', 'withdraw')` : ''}" ${canWithdraw ? '' : 'disabled'}
+                        class="py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 text-xs font-bold flex items-center justify-center gap-1.5 transition ${canWithdraw ? 'bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-100 hover:bg-slate-50' : 'bg-slate-50 dark:bg-slate-800/50 text-slate-400 cursor-not-allowed'}">
+                        ${svgIcon('wallet', 'w-4 h-4')} Tarik Saldo
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function openGoalModal(editId = null) {
+      const existing = editId ? appData.goals.find(s => s.id === editId) : null;
+      const root = document.getElementById('modal-root');
+      const wrap = document.createElement('div');
+      wrap.className = 'fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
+      wrap.innerHTML = `
+        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl p-5 animate-slide-up">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base">${existing ? 'Edit Target Tabungan' : 'Target Tabungan Baru'}</h3>
+            <button id="sm-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Nama Target</label>
+              <input id="sm-name" type="text" value="${existing ? escapeHtml(existing.name) : ''}" placeholder="Contoh: Dana Darurat, Laptop Baru"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-medium outline-none focus:border-teal-600" />
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Target Nominal (Rp)</label>
+              <input id="sm-target" type="number" value="${existing ? existing.target : ''}" placeholder="2000000"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-bold tabular-nums outline-none focus:border-teal-600" />
+            </div>
+            <button id="sm-save" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm mt-2">Simpan Target</button>
+          </div>
+        </div>
+      `;
+      root.appendChild(wrap);
+      wrap.querySelector('#sm-close').onclick = () => wrap.remove();
+      wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+      wrap.querySelector('#sm-save').onclick = () => {
+        const name = wrap.querySelector('#sm-name').value.trim();
+        const target = Number(wrap.querySelector('#sm-target').value) || 0;
+        if (!name) return showToast('Nama target wajib diisi', 'error');
+        if (target <= 0) return showToast('Target nominal harus lebih dari 0', 'error');
+        if (existing) {
+          existing.name = name;
+          existing.target = target;
+          showToast('Target tabungan diperbarui');
+        } else {
+          appData.goals.push({ id: uid('g'), name, target, saved: 0 });
+          showToast('Target tabungan dibuat');
+        }
+        saveData();
+        wrap.remove();
+        render();
+      };
+    }
+
+    function deleteGoal(id) {
+      showConfirmModal('Hapus Target Tabungan?', 'Target tabungan ini akan dihapus dari daftar.', () => {
+        appData.goals = appData.goals.filter(s => s.id !== id);
+        saveData();
+        showToast('Target tabungan dihapus');
+        render();
+      });
+    }
+
+    function openGoalActionModal(targetId, action) {
+      const target = appData.goals.find(s => s.id === targetId);
+      if (!target) return;
+      const isDeposit = action === 'deposit';
+      const root = document.getElementById('modal-root');
+      const wrap = document.createElement('div');
+      wrap.className = 'fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
+      wrap.innerHTML = `
+        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl p-5 animate-slide-up">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base">${isDeposit ? 'Setor Tabungan' : 'Tarik Saldo Tabungan'}</h3>
+            <button id="sa-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
+          </div>
+          <div class="bg-teal-50 dark:bg-teal-900/40 rounded-xl p-3 mb-3 text-xs">
+            <div class="font-bold text-slate-900 dark:text-slate-100">${escapeHtml(target.name)}</div>
+            <div class="text-teal-700 dark:text-teal-300 font-semibold mt-0.5 tabular-nums">Terkumpul: ${formatRp(target.saved)} / ${formatRp(target.target)}</div>
+          </div>
+          <div class="space-y-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">${isDeposit ? 'Dari Dompet' : 'Ke Dompet'}</label>
+              <select id="sa-wallet" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-medium outline-none">
+                ${appData.wallets.map(w => `<option value="${w.id}">${escapeHtml(w.name)} (${formatRp(getWalletBalance(w.id))})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Nominal (Rp)</label>
+              <input id="sa-amount" type="number" placeholder="100000"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-bold tabular-nums outline-none focus:border-teal-600" />
+            </div>
+            <button id="sa-save" class="w-full py-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm mt-2">${isDeposit ? 'Setor Sekarang' : 'Tarik ke Dompet'}</button>
+          </div>
+        </div>
+      `;
+      root.appendChild(wrap);
+      wrap.querySelector('#sa-close').onclick = () => wrap.remove();
+      wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+      wrap.querySelector('#sa-save').onclick = () => {
+        const walletId = wrap.querySelector('#sa-wallet').value;
+        const amount = Number(wrap.querySelector('#sa-amount').value) || 0;
+        if (amount <= 0) return showToast('Nominal harus lebih dari 0', 'error');
+        if (!isDeposit && amount > target.saved) return showToast('Saldo tabungan tidak cukup', 'error');
+        const today = getTodayStr();
+        if (isDeposit) {
+          target.saved += amount;
+          appData.transactions.push({
+            id: uid('tx'),
+            type: 'transfer',
+            amount,
+            date: today,
+            fromWalletId: walletId,
+            toWalletId: `goal:${target.id}`,
+            note: `Setor tabungan: ${target.name}`,
+          });
+          showToast('Berhasil setor ke tabungan');
+        } else {
+          target.saved -= amount;
+          appData.transactions.push({
+            id: uid('tx'),
+            type: 'transfer',
+            amount,
+            date: today,
+            fromWalletId: `goal:${target.id}`,
+            toWalletId: walletId,
+            note: `Tarik tabungan: ${target.name}`,
+          });
+          showToast('Berhasil tarik saldo tabungan');
+        }
+        saveData();
+        wrap.remove();
+        render();
+      };
+    }
+
+    // =========================================================================
+    // TAB 5: PENGATURAN
+    // =========================================================================
+    function renderPengaturanPage() {
+      return `
+        <header class="bg-white dark:bg-slate-900 px-4 pt-5 pb-3 border-b border-slate-100 dark:border-slate-800">
+          <h1 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Pengaturan</h1>
+        </header>
+
+        <div class="p-4 space-y-4">
+          <!-- Profil -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm space-y-3">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Profil Pengguna</h2>
+            <div>
+              <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">Nama Tampilan</label>
+              <input id="set-username" type="text" value="${escapeHtml(appData.settings.userName)}"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-medium outline-none focus:border-teal-600" />
+            </div>
+            <button onclick="saveProfileSettings()" class="w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold">Simpan Nama</button>
+          </div>
+
+          <!-- Tampilan Mode Gelap -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <span class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-amber-300 flex items-center justify-center">${svgIcon(state.dark ? 'moon' : 'sun', 'w-4 h-4')}</span>
+              <div>
+                <div class="text-xs font-bold text-slate-900 dark:text-slate-100">Mode Gelap</div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400">${state.dark ? 'Aktif — nyaman di mata' : 'Nonaktif — tema terang'}</div>
+              </div>
+            </div>
+            <button onclick="toggleDarkMode()" aria-label="Toggle Mode Gelap"
+              class="w-12 h-7 rounded-full p-1 transition-colors ${state.dark ? 'bg-teal-600' : 'bg-slate-300'}">
+              <div class="w-5 h-5 rounded-full bg-white shadow transition-transform ${state.dark ? 'translate-x-5' : 'translate-x-0'}"></div>
+            </button>
+          </div>
+
+          <!-- Navigasi Fitur -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm divide-y divide-slate-100 dark:divide-slate-700">
+            <button onclick="openSubPage('dompet')" class="w-full p-3.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/50">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center justify-center">${svgIcon('wallet', 'w-4 h-4')}</span>
+                <div class="text-left"><div class="text-xs font-bold text-slate-900 dark:text-slate-100">Akun & Dompet</div><div class="text-[10px] text-slate-500 dark:text-slate-400">${appData.wallets.length} dompet aktif</div></div>
+              </div>
+              <span class="text-slate-400">${svgIcon('chevron-right', 'w-4 h-4')}</span>
+            </button>
+            <button onclick="openSubPage('anggaran')" class="w-full p-3.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/50">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">${svgIcon('pie-chart', 'w-4 h-4')}</span>
+                <div class="text-left"><div class="text-xs font-bold text-slate-900 dark:text-slate-100">Anggaran Bulanan</div><div class="text-[10px] text-slate-500 dark:text-slate-400">${appData.budgets.length} batas anggaran</div></div>
+              </div>
+              <span class="text-slate-400">${svgIcon('chevron-right', 'w-4 h-4')}</span>
+            </button>
+            <button onclick="openSubPage('tabungan')" class="w-full p-3.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/50">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 flex items-center justify-center">${svgIcon('target', 'w-4 h-4')}</span>
+                <div class="text-left"><div class="text-xs font-bold text-slate-900 dark:text-slate-100">Target Tabungan</div><div class="text-[10px] text-slate-500 dark:text-slate-400">${appData.goals.length} target tabungan</div></div>
+              </div>
+              <span class="text-slate-400">${svgIcon('chevron-right', 'w-4 h-4')}</span>
+            </button>
+            <button onclick="openCategoryManagerModal('expense')" class="w-full p-3.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/50">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl bg-purple-50 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 flex items-center justify-center">${svgIcon('tags', 'w-4 h-4')}</span>
+                <div class="text-left"><div class="text-xs font-bold text-slate-900 dark:text-slate-100">Kelola Kategori</div><div class="text-[10px] text-slate-500 dark:text-slate-400">${appData.categories.length} kategori tersedia</div></div>
+              </div>
+              <span class="text-slate-400">${svgIcon('chevron-right', 'w-4 h-4')}</span>
+            </button>
+          </div>
+
+          <!-- Data & Backup -->
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-sm divide-y divide-slate-100 dark:divide-slate-700">
+            <button onclick="exportCSV()" class="w-full p-3.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/50">
+              <div class="flex items-center gap-3"><span class="text-teal-700 dark:text-teal-400">${svgIcon('download', 'w-4 h-4')}</span><span class="text-xs font-bold">Export Transaksi (CSV)</span></div>
+            </button>
+            <button onclick="backupJSON()" class="w-full p-3.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/50">
+              <div class="flex items-center gap-3"><span class="text-blue-600 dark:text-blue-400">${svgIcon('shield', 'w-4 h-4')}</span><span class="text-xs font-bold">Backup Data (JSON)</span></div>
+            </button>
+            <button onclick="document.getElementById('restore-file-input').click()" class="w-full p-3.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-700/50">
+              <div class="flex items-center gap-3"><span class="text-indigo-600 dark:text-indigo-400">${svgIcon('upload', 'w-4 h-4')}</span><span class="text-xs font-bold">Restore Data (JSON)</span></div>
+            </button>
+            <button onclick="resetAllData()" class="w-full p-3.5 flex items-center justify-between hover:bg-rose-50 dark:hover:bg-rose-900/20">
+              <div class="flex items-center gap-3"><span class="text-rose-600 dark:text-rose-400">${svgIcon('trash', 'w-4 h-4')}</span><span class="text-xs font-bold text-rose-600 dark:text-rose-400">Reset Semua Data ke Nol</span></div>
+            </button>
+          </div>
+
+          <div class="text-center text-[11px] text-slate-400 pb-4">
+            BamKu v1.0 • Data tersimpan lokal di perangkat Anda.
+          </div>
+        </div>
+      `;
+    }
+
+    function saveProfileSettings() {
+      appData.settings.userName = document.getElementById('set-username').value.trim() || 'Pengguna';
+      saveData();
+      showToast('Nama pengguna diperbarui');
+      render();
+    }
+
+    // =========================================================================
+    // MODAL: QUICK TRANSACTION (+ INLINE CALCULATOR)
+    // =========================================================================
+    function openQuickTxModal(editId = null, defaults = {}) {
+      const existing = editId ? appData.transactions.find(t => t.id === editId) : null;
+      let form = {
+        type: existing ? existing.type : (defaults.type || 'expense'),
+        date: existing ? existing.date : (defaults.date || getTodayStr()),
+        note: existing ? (existing.note || '') : '',
+        expr: existing ? String(existing.amount) : (defaults.amount ? String(defaults.amount) : ''),
+        walletId: existing?.walletId || (appData.wallets[0]?.id || ''),
+        fromWalletId: existing?.fromWalletId || (appData.wallets[0]?.id || ''),
+        toWalletId: existing?.toWalletId || (appData.wallets[1]?.id || appData.wallets[0]?.id || ''),
+        categoryId: existing?.categoryId || '',
+        showCalc: false,
+      };
+
+      const ensureCat = () => {
+        const list = appData.categories.filter(c => c.type === form.type);
+        if (!list.find(c => c.id === form.categoryId)) form.categoryId = list[0]?.id || '';
+      };
+      ensureCat();
+
+      const root = document.getElementById('modal-root');
+      const wrap = document.createElement('div');
+      wrap.className = 'fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
+      root.appendChild(wrap);
+
+      function renderSheet() {
+        const accent = form.type === 'expense' ? '#e11d48' : form.type === 'income' ? '#0f766e' : '#2563eb';
+        const previewAmt = evaluateExpression(form.expr);
+        const cats = appData.categories.filter(c => c.type === form.type);
+        const selWalletBal = form.walletId ? getWalletBalance(form.walletId) : 0;
+
+        wrap.innerHTML = `
+          <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl max-h-[92vh] overflow-y-auto no-scrollbar p-5 animate-slide-up">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-lg">${existing ? 'Edit Transaksi' : 'Quick Transaction'}</h3>
+              <button id="qt-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
+            </div>
+
+            <input id="qt-note" type="text" value="${escapeHtml(form.note)}" placeholder="Catatan (Opsional)"
+              class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm outline-none focus:border-teal-600 mb-3" />
+
+            <div class="bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-700 rounded-xl px-3.5 py-2.5 flex items-center justify-between mb-3.5">
+              <div class="flex items-center gap-2.5">
+                <span class="text-teal-700 dark:text-teal-400">${svgIcon('calendar', 'w-5 h-5')}</span>
+                <div>
+                  <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">Tanggal Transaksi</div>
+                  <div class="text-xs font-extrabold text-slate-900 dark:text-slate-100">${formatDateIndo(form.date)}</div>
+                </div>
+              </div>
+              <label class="text-xs font-bold text-teal-700 dark:text-teal-400 cursor-pointer px-2 py-1 rounded-lg hover:bg-teal-50 dark:hover:bg-teal-900/40">
+                Ubah
+                <input id="qt-date" type="date" value="${form.date}" class="sr-only" />
+              </label>
+            </div>
+
+            <div class="bg-slate-100 dark:bg-slate-900 p-1 rounded-xl grid grid-cols-3 gap-1 mb-4">
+              ${[
+                ['expense', 'Pengeluaran', '#e11d48'],
+                ['income', 'Pemasukan', '#0f766e'],
+                ['transfer', 'Transfer', '#2563eb']
+              ].map(([t, lbl, col]) => `
+                <button data-type="${t}" class="qt-type-btn py-2.5 rounded-lg text-xs font-bold transition ${form.type === t ? 'text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}" style="${form.type === t ? `background:${col}` : ''}">${lbl}</button>
+              `).join('')}
+            </div>
+
+            <div class="relative mb-2">
+              <span class="absolute -top-2 left-3 bg-white dark:bg-slate-800 px-1 text-[10px] font-bold" style="color:${accent}">Nominal</span>
+              <div class="flex items-center rounded-xl border-2 px-3 py-2.5 bg-white dark:bg-slate-900" style="border-color:${accent}">
+                <span class="font-extrabold text-base mr-2" style="color:${accent}">Rp</span>
+                <input id="qt-expr" type="text" inputmode="decimal" value="${escapeHtml(form.expr)}" placeholder="0 (bisa 15000+12500)"
+                  class="flex-1 text-lg font-extrabold text-slate-900 dark:text-slate-100 outline-none tabular-nums bg-transparent min-w-0" />
+                <button id="qt-calc-toggle" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 shrink-0">${svgIcon('calculator', 'w-5 h-5')}</button>
+              </div>
+              <div id="qt-preview" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 px-1 tabular-nums min-h-[16px]">
+                ${/[+\-*/%×÷−]/.test(form.expr) ? `Hasil hitung: <b class="text-teal-700 dark:text-teal-400">${formatRp(previewAmt)}</b>` : ''}
+              </div>
+            </div>
+
+            ${form.showCalc ? `
+              <div class="grid grid-cols-4 gap-1.5 bg-slate-100 dark:bg-slate-900 p-2.5 rounded-2xl mb-3.5">
+                ${['C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','000','='].map(k => `
+                  <button data-key="${k}" class="qt-calc-key ${k === '=' ? 'col-span-2 bg-teal-700 text-white' : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100'} py-2.5 rounded-xl text-sm font-bold shadow-sm active:scale-95 transition">${k}</button>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            ${form.type === 'transfer' ? `
+              <div class="space-y-2.5 mb-4">
+                <div>
+                  <div class="flex justify-between text-xs font-bold mb-1">
+                    <span class="text-slate-700 dark:text-slate-300">Dari Dompet</span>
+                    <span class="text-teal-700 dark:text-teal-400 tabular-nums">Saldo: ${formatRp(getWalletBalance(form.fromWalletId))}</span>
+                  </div>
+                  <select id="qt-from" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-semibold outline-none">
+                    ${appData.wallets.map(w => `<option value="${w.id}" ${form.fromWalletId === w.id ? 'selected' : ''}>${escapeHtml(w.name)}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="flex justify-center">
+                  <button id="qt-swap" class="text-[11px] font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                    ${svgIcon('arrow-left-right', 'w-3.5 h-3.5')} Tukar Posisi
+                  </button>
+                </div>
+                <div>
+                  <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block mb-1">Ke Dompet</label>
+                  <select id="qt-to" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm font-semibold outline-none">
+                    ${appData.wallets.map(w => `<option value="${w.id}" ${form.toWalletId === w.id ? 'selected' : ''}>${escapeHtml(w.name)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+            ` : `
+              <div class="mb-4">
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Akun / Dompet</span>
+                  <span class="text-[11px] font-bold text-teal-700 dark:text-teal-400 tabular-nums">Saldo: ${formatRp(selWalletBal)}</span>
+                </div>
+                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                  ${appData.wallets.map(w => {
+                    const active = form.walletId === w.id;
+                    const ic = w.type === 'Bank' ? 'landmark' : w.type === 'E-Wallet' ? 'smartphone' : 'banknote';
+                    return `
+                      <button data-wallet="${w.id}" class="qt-wallet-btn shrink-0 px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition ${active ? 'border-teal-700 dark:border-teal-400 bg-teal-50 dark:bg-teal-900/40 text-teal-800 dark:text-teal-200' : 'border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300'}">
+                        ${svgIcon(ic, 'w-3.5 h-3.5')}
+                        <span>${escapeHtml(w.name)}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="mb-5">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Kategori</span>
+                  <div class="flex items-center gap-1.5">
+                    <button id="qt-add-cat" class="bg-teal-50 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 text-[11px] font-bold px-2.5 py-1 rounded-full">+ Tambah</button>
+                    <button id="qt-mgr-cat" class="bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold px-2.5 py-1 rounded-full">Pengaturan</button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-4 gap-2">
+                  ${cats.map(c => {
+                    const cObj = getColorObj(c.color);
+                    const active = form.categoryId === c.id;
+                    return `
+                      <button data-cat="${c.id}" class="qt-cat-btn flex flex-col items-center p-1.5 rounded-2xl transition">
+                        <div class="w-12 h-12 rounded-2xl flex items-center justify-center mb-1 transition" style="background:${getCatBg(cObj)}; color:${cObj.text}; ${active ? `box-shadow: 0 0 0 2px ${cObj.ring};` : ''}">
+                          ${svgIcon(c.icon, 'w-5 h-5')}
+                        </div>
+                        <span class="text-[10px] font-bold text-center leading-tight line-clamp-1" style="color:${active ? cObj.text : (state.dark ? '#cbd5e1' : '#475569')}">${escapeHtml(c.name)}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `}
+
+            <button id="qt-save" class="w-full py-3.5 rounded-xl text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-md active:scale-[0.99] transition" style="background:${accent}">
+              ${svgIcon('check', 'w-4 h-4')}
+              <span>${existing ? 'Simpan Perubahan' : 'Simpan Transaksi'}</span>
+            </button>
+
+            ${existing ? `<button id="qt-delete" class="w-full py-2.5 mt-2 rounded-xl text-rose-600 dark:text-rose-400 font-bold text-xs hover:bg-rose-50 dark:hover:bg-rose-900/20">Hapus Transaksi</button>` : ''}
+          </div>
+        `;
+
+        wrap.querySelector('#qt-close').onclick = () => wrap.remove();
+        wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+        wrap.querySelector('#qt-note').oninput = (e) => form.note = e.target.value;
+        wrap.querySelector('#qt-date').onchange = (e) => { form.date = e.target.value; renderSheet(); };
+        wrap.querySelectorAll('.qt-type-btn').forEach(btn => {
+          btn.onclick = () => { form.type = btn.dataset.type; ensureCat(); renderSheet(); };
+        });
+
+        wrap.querySelector('#qt-expr').oninput = (e) => {
+          form.expr = e.target.value;
+          const prev = wrap.querySelector('#qt-preview');
+          prev.innerHTML = /[+\-*/%×÷−]/.test(form.expr)
+            ? `Hasil hitung: <b class="text-teal-700 dark:text-teal-400">${formatRp(evaluateExpression(form.expr))}</b>`
+            : '';
+        };
+        wrap.querySelector('#qt-calc-toggle').onclick = () => { form.showCalc = !form.showCalc; renderSheet(); };
+        wrap.querySelectorAll('.qt-calc-key').forEach(k => {
+          k.onclick = () => {
+            const key = k.dataset.key;
+            if (key === 'C') form.expr = '';
+            else if (key === '⌫') form.expr = form.expr.slice(0, -1);
+            else if (key === '=') form.expr = String(evaluateExpression(form.expr));
+            else form.expr += key;
+            renderSheet();
+          };
+        });
+
+        if (form.type === 'transfer') {
+          wrap.querySelector('#qt-from').onchange = (e) => { form.fromWalletId = e.target.value; renderSheet(); };
+          wrap.querySelector('#qt-to').onchange = (e) => { form.toWalletId = e.target.value; };
+          wrap.querySelector('#qt-swap').onclick = () => {
+            const tmp = form.fromWalletId;
+            form.fromWalletId = form.toWalletId;
+            form.toWalletId = tmp;
+            renderSheet();
+          };
+        } else {
+          wrap.querySelectorAll('.qt-wallet-btn').forEach(btn => btn.onclick = () => { form.walletId = btn.dataset.wallet; renderSheet(); });
+          wrap.querySelectorAll('.qt-cat-btn').forEach(btn => btn.onclick = () => { form.categoryId = btn.dataset.cat; renderSheet(); });
+          wrap.querySelector('#qt-add-cat').onclick = () => openAddCategoryModal(form.type, (id) => { form.categoryId = id; renderSheet(); });
+          wrap.querySelector('#qt-mgr-cat').onclick = () => openCategoryManagerModal(form.type, () => { ensureCat(); renderSheet(); });
+        }
+
+        wrap.querySelector('#qt-save').onclick = () => {
+          const amount = evaluateExpression(form.expr);
+          if (amount <= 0) return showToast('Nominal harus lebih dari Rp 0', 'error');
+          if (form.type === 'transfer' && form.fromWalletId === form.toWalletId) {
+            return showToast('Dompet asal dan tujuan tidak boleh sama', 'error');
+          }
+          if (existing) {
+            existing.type = form.type;
+            existing.amount = amount;
+            existing.date = form.date;
+            existing.note = form.note.trim();
+            if (form.type === 'transfer') {
+              existing.fromWalletId = form.fromWalletId;
+              existing.toWalletId = form.toWalletId;
+              delete existing.walletId;
+              delete existing.categoryId;
+            } else {
+              existing.walletId = form.walletId;
+              existing.categoryId = form.categoryId;
+              delete existing.fromWalletId;
+              delete existing.toWalletId;
+            }
+            showToast('Transaksi diperbarui');
+          } else {
+            const tx = { id: uid('tx'), type: form.type, amount, date: form.date, note: form.note.trim() };
+            if (form.type === 'transfer') {
+              tx.fromWalletId = form.fromWalletId;
+              tx.toWalletId = form.toWalletId;
+            } else {
+              tx.walletId = form.walletId;
+              tx.categoryId = form.categoryId;
+            }
+            appData.transactions.push(tx);
+            showToast('Transaksi tersimpan');
+          }
+          saveData();
+          wrap.remove();
+          render();
+        };
+
+        if (existing) {
+          wrap.querySelector('#qt-delete').onclick = () => {
+            showConfirmModal('Hapus Transaksi?', 'Transaksi ini akan dihapus permanen.', () => {
+              appData.transactions = appData.transactions.filter(t => t.id !== existing.id);
+              saveData();
+              wrap.remove();
+              showToast('Transaksi dihapus');
+              render();
+            });
+          };
+        }
+      }
+      renderSheet();
+    }
+
+    // =========================================================================
+    // MODAL: KATEGORI
+    // =========================================================================
+    function openAddCategoryModal(type = 'expense', onDone = null) {
+      let selIcon = AVAILABLE_CAT_ICONS[0];
+      let selColor = CATEGORY_COLORS[0].id;
+      const root = document.getElementById('modal-root');
+      const wrap = document.createElement('div');
+      wrap.className = 'fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
+      root.appendChild(wrap);
+
+      function renderForm() {
+        wrap.innerHTML = `
+          <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl p-5 max-h-[85vh] overflow-y-auto no-scrollbar animate-slide-up">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base">Tambah Kategori ${type === 'expense' ? 'Pengeluaran' : 'Pemasukan'}</h3>
+              <button id="ac-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
+            </div>
+            <input id="ac-name" type="text" placeholder="Nama kategori..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-sm outline-none focus:border-teal-600 mb-3" />
+            <div class="text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Warna</div>
+            <div class="flex gap-2 flex-wrap mb-3">
+              ${CATEGORY_COLORS.map(c => `<button data-col="${c.id}" class="ac-col w-7 h-7 rounded-full transition ${selColor === c.id ? 'ring-2 ring-offset-2 ring-slate-700 dark:ring-white scale-110' : ''}" style="background:${c.text}"></button>`).join('')}
+            </div>
+            <div class="text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Ikon</div>
+            <div class="grid grid-cols-4 gap-2 mb-4">
+              ${AVAILABLE_CAT_ICONS.map(ic => `
+                <button data-ic="${ic}" class="ac-ic h-10 rounded-xl flex items-center justify-center border transition ${selIcon === ic ? 'border-teal-600 bg-teal-50 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300' : 'border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300'}">
+                  ${svgIcon(ic, 'w-4 h-4')}
+                </button>
+              `).join('')}
+            </div>
+            <button id="ac-save" class="w-full py-3 rounded-xl bg-teal-700 text-white font-bold text-sm">Simpan Kategori</button>
+          </div>
+        `;
+        wrap.querySelector('#ac-close').onclick = () => wrap.remove();
+        wrap.querySelectorAll('.ac-col').forEach(b => b.onclick = () => { selColor = b.dataset.col; renderForm(); });
+        wrap.querySelectorAll('.ac-ic').forEach(b => b.onclick = () => { selIcon = b.dataset.ic; renderForm(); });
+        wrap.querySelector('#ac-save').onclick = () => {
+          const name = wrap.querySelector('#ac-name').value.trim();
+          if (!name) return showToast('Nama kategori wajib diisi', 'error');
+          const id = uid('cat');
+          appData.categories.push({ id, name, type, icon: selIcon, color: selColor });
+          saveData();
+          showToast('Kategori ditambahkan');
+          wrap.remove();
+          if (onDone) onDone(id);
+          render();
+        };
+      }
+      renderForm();
+    }
+
+    function openCategoryManagerModal(initialType = 'expense', onDone = null) {
+      let activeType = initialType;
+      const root = document.getElementById('modal-root');
+      const wrap = document.createElement('div');
+      wrap.className = 'fixed inset-0 z-[65] flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
+      root.appendChild(wrap);
+
+      function renderMgr() {
+        const list = appData.categories.filter(c => c.type === activeType);
+        wrap.innerHTML = `
+          <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl p-5 max-h-[85vh] overflow-y-auto no-scrollbar animate-slide-up">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base">Kelola Kategori</h3>
+              <button id="cm-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
+            </div>
+            <div class="bg-slate-100 dark:bg-slate-900 p-1 rounded-xl grid grid-cols-2 gap-1 mb-3">
+              <button id="cm-exp" class="py-2 rounded-lg text-xs font-bold ${activeType === 'expense' ? 'bg-rose-600 text-white' : 'text-slate-600 dark:text-slate-300'}">Pengeluaran</button>
+              <button id="cm-inc" class="py-2 rounded-lg text-xs font-bold ${activeType === 'income' ? 'bg-teal-700 text-white' : 'text-slate-600 dark:text-slate-300'}">Pemasukan</button>
+            </div>
+            <div class="space-y-2 mb-3">
+              ${list.map(c => {
+                const cObj = getColorObj(c.color);
+                return `
+                  <div class="flex items-center justify-between p-2.5 rounded-xl border border-slate-100 dark:border-slate-700">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:${getCatBg(cObj)}; color:${cObj.text}">${svgIcon(c.icon, 'w-4 h-4')}</span>
+                      <span class="text-xs font-bold text-slate-800 dark:text-slate-100">${escapeHtml(c.name)}</span>
+                    </div>
+                    <button data-del="${c.id}" class="cm-del p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30">${svgIcon('trash', 'w-4 h-4')}</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <button id="cm-add" class="w-full py-2.5 rounded-xl bg-teal-700 text-white text-xs font-bold">+ Tambah Kategori Baru</button>
+          </div>
+        `;
+        wrap.querySelector('#cm-close').onclick = () => { wrap.remove(); if (onDone) onDone(); };
+        wrap.querySelector('#cm-exp').onclick = () => { activeType = 'expense'; renderMgr(); };
+        wrap.querySelector('#cm-inc').onclick = () => { activeType = 'income'; renderMgr(); };
+        wrap.querySelector('#cm-add').onclick = () => openAddCategoryModal(activeType, () => renderMgr());
+        wrap.querySelectorAll('.cm-del').forEach(b => {
+          b.onclick = () => {
+            if (list.length <= 1) return showToast('Minimal harus ada 1 kategori', 'error');
+            appData.categories = appData.categories.filter(c => c.id !== b.dataset.del);
+            saveData();
+            showToast('Kategori dihapus');
+            renderMgr();
+          };
+        });
+      }
+      renderMgr();
+    }
+
+    // =========================================================================
+    // MODAL: STANDALONE CALCULATOR
+    // =========================================================================
+    function openStandaloneCalc() {
+      let expr = '';
+      const root = document.getElementById('modal-root');
+      const wrap = document.createElement('div');
+      wrap.className = 'fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
+      root.appendChild(wrap);
+
+      function renderCalc() {
+        const res = evaluateExpression(expr);
+        wrap.innerHTML = `
+          <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl p-5 animate-slide-up">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base flex items-center gap-2"><span class="text-teal-700 dark:text-teal-400">${svgIcon('calculator', 'w-4 h-4')}</span> Kalkulator Pintar</h3>
+              <button id="sc-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
+            </div>
+            <div class="bg-slate-100 dark:bg-slate-900 rounded-2xl p-4 text-right mb-3">
+              <div class="text-xs text-slate-500 dark:text-slate-400 min-h-[16px] truncate">${escapeHtml(expr || '0')}</div>
+              <div class="text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums mt-1">${formatRp(res)}</div>
+            </div>
+            <div class="grid grid-cols-4 gap-2 mb-3">
+              ${['C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','000','='].map(k => `
+                <button data-k="${k}" class="sc-key ${k === '=' ? 'col-span-2 bg-teal-700 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100'} py-3 rounded-xl text-sm font-bold active:scale-95 transition">${k}</button>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="sc-copy" class="py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-bold">Salin Hasil</button>
+              <button id="sc-use" class="py-2.5 rounded-xl bg-teal-700 text-white text-xs font-bold">Gunakan di Transaksi</button>
+            </div>
+          </div>
+        `;
+        wrap.querySelector('#sc-close').onclick = () => wrap.remove();
+        wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+        wrap.querySelectorAll('.sc-key').forEach(b => {
+          b.onclick = () => {
+            const k = b.dataset.k;
+            if (k === 'C') expr = '';
+            else if (k === '⌫') expr = expr.slice(0, -1);
+            else if (k === '=') expr = String(evaluateExpression(expr));
+            else expr += k;
+            renderCalc();
+          };
+        });
+        wrap.querySelector('#sc-copy').onclick = () => {
+          const val = String(evaluateExpression(expr));
+          const ta = document.createElement('textarea');
+          ta.value = val;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('Hasil disalin: ' + formatRp(val));
+        };
+        wrap.querySelector('#sc-use').onclick = () => {
+          const val = evaluateExpression(expr);
+          wrap.remove();
+          openQuickTxModal(null, { amount: val > 0 ? val : '' });
+        };
+      }
+      renderCalc();
+    }
+
+    // =========================================================================
+    // MODAL: PANDUAN
+    // =========================================================================
+    function openGuideModal() {
+      const root = document.getElementById('modal-root');
+      const wrap = document.createElement('div');
+      wrap.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
+      wrap.innerHTML = `
+        <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-[360px] p-5 shadow-2xl space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base">Panduan Singkat BamKu</h3>
+            <button id="gm-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
+          </div>
+          <ul class="text-xs text-slate-600 dark:text-slate-300 space-y-2 leading-relaxed">
+            <li>• <b>Catat Cepat:</b> Tekan tombol <b>+</b> untuk menambah pemasukan, pengeluaran, atau transfer antar dompet.</li>
+            <li>• <b>Kalkulator Pintar:</b> Ketik rumus langsung di kolom nominal (misal <code>15000+12500</code>) atau pakai tombol kalkulator melayang.</li>
+            <li>• <b>Mode Gelap:</b> Ketuk ikon bulan/matahari di header Ringkasan atau ubah di menu Pengaturan.</li>
+            <li>• <b>Backup Data:</b> Semua data tersimpan di perangkat Anda. Gunakan <b>Backup Data (JSON)</b> di Pengaturan secara berkala.</li>
+          </ul>
+          <button id="gm-ok" class="w-full py-2.5 rounded-xl bg-teal-700 text-white text-xs font-bold">Mengerti</button>
+        </div>
+      `;
+      root.appendChild(wrap);
+      wrap.querySelector('#gm-close').onclick = () => wrap.remove();
+      wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+      wrap.querySelector('#gm-ok').onclick = () => wrap.remove();
+    }
+
+    // =========================================================================
+    // EXPORT CSV / BACKUP JSON / RESTORE / RESET
+    // =========================================================================
+    function exportCSV() {
+      const headers = ['Tanggal', 'Tipe', 'Nominal', 'Kategori', 'Dompet/Asal', 'Tujuan', 'Catatan'];
+      const rows = appData.transactions.map(t => {
+        const cat = t.categoryId ? getCategory(t.categoryId).name : '-';
+        const w1 = t.type === 'transfer' ? getWallet(t.fromWalletId).name : getWallet(t.walletId).name;
+        const w2 = t.type === 'transfer' ? getWallet(t.toWalletId).name : '-';
+        return [t.date, t.type, t.amount, cat, w1, w2, `"${(t.note || '').replace(/"/g, '""')}"`].join(',');
+      });
+      const csv = [headers.join(','), ...rows].join('\n');
+      const fname = `bamku-transaksi-${getMonthKey(state.activeMonth, state.activeYear)}.csv`;
+      downloadFile(csv, fname, 'text/csv;charset=utf-8;');
+      showToast('File CSV berhasil diunduh');
+    }
+
+    function backupJSON() {
+      const fname = `bamku-backup-${getTodayStr()}.json`;
+      downloadFile(JSON.stringify(appData, null, 2), fname, 'application/json');
+      showToast('Backup JSON berhasil diunduh');
+    }
+
+    function downloadFile(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function handleRestoreFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed.wallets || !parsed.categories || !parsed.transactions) {
+            return showToast('Format file backup JSON tidak valid', 'error');
+          }
+          appData = parsed;
+          if (!Array.isArray(appData.budgets)) appData.budgets = [];
+          if (!Array.isArray(appData.goals)) appData.goals = [];
+          saveData();
+          showToast('Data berhasil dipulihkan');
+          render();
+        } catch {
+          showToast('Gagal membaca file JSON', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function resetAllData() {
+      showConfirmModal(
+        'Reset Semua Data?',
+        'Seluruh transaksi, anggaran, target tabungan, dan saldo awal dompet akan dikembalikan ke nol.',
+        () => {
+          appData = getInitialData();
+          saveData();
+          state.selectedWalletFilter = 'all';
+          showToast('Semua data telah direset ke nol');
+          render();
+        },
+        'Ya, Reset'
+      );
+    }
+
+    // =========================================================================
+    // INIT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      render();
+    });
+  </script>
+</body>
+</html>
