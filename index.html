@@ -142,7 +142,7 @@
     <div id="modal-root"></div>
 
     <!-- Toast Container -->
-    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 w-[90%] max-w-[400px] z-[100] pointer-events-none flex flex-col items-center gap-2"></div>
+    <div id="toast-container" class="fixed top-2 left-1/2 -translate-x-1/2 w-[90%] max-w-[400px] z-[100] pointer-events-none flex flex-col items-center gap-2"></div>
   </div>
 
   <!-- Hidden file input for JSON Restore -->
@@ -565,7 +565,7 @@
     function showConfirmModal(title, message, onConfirm, confirmText = 'Ya, Hapus', danger = true) {
       const root = document.getElementById('modal-root');
       const wrap = document.createElement('div');
-      wrap.className = 'fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
+      wrap.className = 'fixed inset-0 z-[90] flex items-center justify-center p-2 bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
       wrap.innerHTML = `
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-[340px] p-5 shadow-2xl">
           <div class="flex items-center gap-3 mb-2">
@@ -811,7 +811,7 @@
           </div>
 
           <!-- Hero Card -->
-          <div class="hero-gradient rounded-2xl p-4 text-white shadow-lg shadow-teal-900/20">
+          <div class="hero-gradient rounded-2xl p-2 text-white shadow-lg shadow-teal-900/20">
             <div class="flex items-center justify-between mb-3">
               <span class="text-[11px] font-bold tracking-wider uppercase text-white/80">Ringkasan Bulan</span>
               <div class="flex items-center gap-2 bg-white/15 backdrop-blur rounded-full px-2.5 py-1">
@@ -1027,7 +1027,7 @@
           </button>
         </header>
 
-        <div class="p-4 space-y-3">
+        <div class="p-2 space-y-3">
           <div class="flex gap-2">
             <div class="flex-1 relative">
               <span class="text-slate-400 absolute left-3 top-1/2 -translate-y-1/2">${svgIcon('search', 'w-4 h-4')}</span>
@@ -1166,7 +1166,7 @@
           </div>
         </header>
 
-        <div class="p-4 space-y-4">
+        <div class="p-2 space-y-4">
           <!-- Segmented Pill Toggle -->
           <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-1 rounded-2xl grid grid-cols-2 gap-1 shadow-sm">
             <button onclick="state.statType='expense';render()" class="py-2 rounded-xl text-xs font-bold transition ${isExp ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}">Pengeluaran</button>
@@ -1201,7 +1201,7 @@
           </div>
 
           <!-- Donut Chart Modern Card -->
-          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-2 shadow-sm">
             <h2 class="font-extrabold text-slate-900 dark:text-slate-100 text-sm mb-3">Distribusi ${isExp ? 'Pengeluaran' : 'Pemasukan'}</h2>
             <div class="relative w-52 h-52 mx-auto">
               <canvas id="donut-chart"></canvas>
@@ -1251,7 +1251,7 @@
           </div>
 
           <!-- 6-Month Cashflow Chart Card -->
-          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-2 shadow-sm">
             <div class="flex items-center justify-between mb-3">
               <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-sm">Arus Kas 6 Bulan</h3>
               <div class="flex bg-slate-100 dark:bg-slate-700 p-0.5 rounded-lg">
@@ -1501,7 +1501,7 @@
           </div>
         </header>
 
-        <div class="p-4 space-y-4">
+        <div class="p-2 space-y-4">
           <!-- Monthly Summary Strip -->
           <div class="grid grid-cols-3 gap-2">
             <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-2.5 text-center shadow-sm">
@@ -1531,7 +1531,7 @@
             </div>
             <div class="grid grid-cols-7 gap-1">${cells}</div>
             <!-- Mini Legend -->
-            <div class="flex items-center justify-center gap-4 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-700 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
+            <div class="flex items-center justify-center gap-2 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-700 text-[10px] font-semibold text-slate-500 dark:text-slate-400">
               <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-teal-600 dark:bg-teal-400"></span> Masuk</span>
               <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Keluar</span>
               <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-blue-500"></span> Transfer</span>
@@ -1539,7 +1539,7 @@
           </div>
 
           <!-- Daily Detail Sheet -->
-          <div class="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm space-y-3">
+          <div class="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 p-2 shadow-sm space-y-3">
             <div class="flex items-center justify-between gap-2">
               <div>
                 <div class="text-sm font-extrabold text-slate-900 dark:text-slate-100">${formatDateIndo(state.selectedDate, true)}</div>
@@ -1585,8 +1585,8 @@
           </div>
         </header>
 
-        <div class="p-4 space-y-3">
-          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 flex items-center justify-between shadow-sm">
+        <div class="p-2 space-y-3">
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-2 flex items-center justify-between shadow-sm">
             <div>
               <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Semua Saldo</div>
               <div class="text-2xl font-extrabold text-teal-700 dark:text-teal-400 tabular-nums mt-0.5">${formatRp(totalSaldo)}</div>
@@ -1720,7 +1720,7 @@
           </div>
         </header>
 
-        <div class="p-4 space-y-3">
+        <div class="p-2 space-y-3">
           <div>
             <h2 class="font-extrabold text-slate-900 dark:text-slate-100 text-lg">Anggaran Bulanan</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">Kendalikan pengeluaran agar tidak melebihi batas</p>
@@ -1750,7 +1750,7 @@
                   badgeText = 'Hati-hati'; badgeCls = 'bg-amber-50 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300'; barCls = 'bg-amber-500';
                 }
                 return `
-                  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
+                  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-2 shadow-sm">
                     <div class="flex items-start justify-between gap-2 mb-3">
                       <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background:${getCatBg(cObj)}; color:${cObj.text};">${svgIcon(cat.icon, 'w-5 h-5')}</div>
@@ -1862,7 +1862,7 @@
           </div>
         </header>
 
-        <div class="p-4 space-y-3.5">
+        <div class="p-2 space-y-3.5">
           <div class="flex gap-2 overflow-x-auto no-scrollbar">
             <button onclick="state.goalsFilter='all';render()" class="shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition ${state.goalsFilter === 'all' ? 'bg-teal-700 text-white' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'}">Semua (${appData.goals.length})</button>
             <button onclick="state.goalsFilter='ongoing';render()" class="shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition ${state.goalsFilter === 'ongoing' ? 'bg-teal-700 text-white' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'}">Berjalan (${ongoingList.length})</button>
@@ -1881,7 +1881,7 @@
                 const pct = s.target > 0 ? Math.min(100, Math.round((s.saved / s.target) * 100)) : 0;
                 const canWithdraw = s.saved > 0;
                 return `
-                  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm">
+                  <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-2 shadow-sm">
                     <div class="flex items-center justify-between gap-2 mb-3">
                       <div class="font-bold text-slate-900 dark:text-slate-100 text-sm truncate">${escapeHtml(s.name)}</div>
                       <div class="flex items-center gap-1.5 shrink-0">
@@ -2054,9 +2054,9 @@
           <h1 class="text-lg font-extrabold text-slate-900 dark:text-slate-100">Pengaturan</h1>
         </header>
 
-        <div class="p-4 space-y-4">
+        <div class="p-2 space-y-4">
           <!-- Profil -->
-          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm space-y-3">
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-2 shadow-sm space-y-3">
             <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Profil Pengguna</h2>
             <div>
               <label class="text-[11px] font-bold text-slate-600 dark:text-slate-300 block mb-1">Nama Tampilan</label>
@@ -2067,7 +2067,7 @@
           </div>
 
           <!-- Tampilan Mode Gelap -->
-          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-4 shadow-sm flex items-center justify-between">
+          <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-2 shadow-sm flex items-center justify-between">
             <div class="flex items-center gap-3">
               <span class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-amber-300 flex items-center justify-center">${svgIcon(state.dark ? 'moon' : 'sun', 'w-4 h-4')}</span>
               <div>
@@ -2530,7 +2530,7 @@
               <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base flex items-center gap-2"><span class="text-teal-700 dark:text-teal-400">${svgIcon('calculator', 'w-4 h-4')}</span> Kalkulator Pintar</h3>
               <button id="sc-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
             </div>
-            <div class="bg-slate-100 dark:bg-slate-900 rounded-2xl p-4 text-right mb-3">
+            <div class="bg-slate-100 dark:bg-slate-900 rounded-2xl p-2 text-right mb-3">
               <div class="text-xs text-slate-500 dark:text-slate-400 min-h-[16px] truncate">${escapeHtml(expr || '0')}</div>
               <div class="text-2xl font-extrabold text-slate-900 dark:text-slate-100 tabular-nums mt-1">${formatRp(res)}</div>
             </div>
@@ -2582,7 +2582,7 @@
     function openGuideModal() {
       const root = document.getElementById('modal-root');
       const wrap = document.createElement('div');
-      wrap.className = 'fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
+      wrap.className = 'fixed inset-0 z-50 flex items-center justify-center p-2 bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
       wrap.innerHTML = `
         <div class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl w-full max-w-[360px] p-5 shadow-2xl space-y-3">
           <div class="flex items-center justify-between">
