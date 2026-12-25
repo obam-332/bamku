@@ -100,12 +100,12 @@
 </head>
 <body class="bg-[#e5efec] dark:bg-[#0b1120] text-slate-900 dark:text-slate-100 transition-colors duration-200">
   <!-- Mobile-First App Shell -->
-  <div id="app-shell" class="w-full max-w-md mx-auto min-h-screen bg-[#f4f8f7] dark:bg-[#0f172a] relative flex flex-col shadow-2xl shadow-emerald-950/10 dark:shadow-black/40 transition-colors duration-200">
+  <div id="app-shell" class="w-full max-w-full mx-auto min-h-screen bg-[#f4f8f7] dark:bg-[#0f172a] relative flex flex-col shadow-2xl shadow-emerald-950/10 dark:shadow-black/40 transition-colors duration-200">
     <!-- Scrollable Main Content -->
     <main id="main-content" class="flex-1 overflow-y-auto no-scrollbar pb-28"></main>
 
     <!-- Floating Action Buttons -->
-    <div id="fab-container" class="fixed bottom-20 left-1/2 -translate-x-1/2 w-full max-w-md pointer-events-none z-30 flex flex-col items-end gap-2.5 pr-4">
+    <div id="fab-container" class="fixed bottom-20 left-1/2 -translate-x-1/2 w-full max-w-full pointer-events-none z-30 flex flex-col items-end gap-2.5 pr-4">
       <button id="fab-calc" onclick="openStandaloneCalc()" title="Kalkulator Pintar"
         class="pointer-events-auto w-11 h-11 rounded-full bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 border border-slate-200 dark:border-slate-700 shadow-lg flex items-center justify-center active:scale-95 transition">
       </button>
@@ -115,7 +115,7 @@
     </div>
 
     <!-- Fixed Bottom Navigation (5 Tabs) -->
-    <nav id="bottom-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200/80 dark:border-slate-800 z-40 px-2 pt-2 safe-bottom flex items-center justify-around transition-colors">
+    <nav id="bottom-nav" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-full bg-white/95 dark:bg-slate-900/95 backdrop-blur border-t border-slate-200/80 dark:border-slate-800 z-40 px-2 pt-2 safe-bottom flex items-center justify-around transition-colors">
       <button onclick="switchTab('ringkasan')" data-tab="ringkasan" class="nav-btn flex flex-col items-center justify-center flex-1 py-1 rounded-xl transition">
         <div class="nav-icon-box w-10 h-7 rounded-xl flex items-center justify-center mb-0.5 transition"></div>
         <span class="text-[10px] font-semibold">Ringkasan</span>
@@ -1635,7 +1635,7 @@
       const wrap = document.createElement('div');
       wrap.className = 'fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
       wrap.innerHTML = `
-        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl p-5 animate-slide-up">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-full rounded-t-3xl p-5 animate-slide-up">
           <div class="flex items-center justify-between mb-4">
             <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base">${existing ? 'Edit Dompet' : 'Tambah Dompet Baru'}</h3>
             <button id="wm-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
@@ -1790,7 +1790,7 @@
       const wrap = document.createElement('div');
       wrap.className = 'fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
       wrap.innerHTML = `
-        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl p-5 animate-slide-up">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-full rounded-t-3xl p-5 animate-slide-up">
           <div class="flex items-center justify-between mb-4">
             <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base">${existing ? 'Edit Anggaran' : 'Tambah Anggaran'}</h3>
             <button id="bm-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
@@ -1921,7 +1921,7 @@
       const wrap = document.createElement('div');
       wrap.className = 'fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
       wrap.innerHTML = `
-        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl p-5 animate-slide-up">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-full rounded-t-3xl p-5 animate-slide-up">
           <div class="flex items-center justify-between mb-4">
             <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base">${existing ? 'Edit Target Tabungan' : 'Target Tabungan Baru'}</h3>
             <button id="sm-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
@@ -1980,7 +1980,7 @@
       const wrap = document.createElement('div');
       wrap.className = 'fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-[2px] animate-fade-in';
       wrap.innerHTML = `
-        <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl p-5 animate-slide-up">
+        <div class="bg-white dark:bg-slate-800 w-full max-w-full rounded-t-3xl p-5 animate-slide-up">
           <div class="flex items-center justify-between mb-4">
             <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base">${isDeposit ? 'Setor Tabungan' : 'Tarik Saldo Tabungan'}</h3>
             <button id="sa-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
@@ -2178,7 +2178,7 @@
         const selWalletBal = form.walletId ? getWalletBalance(form.walletId) : 0;
 
         wrap.innerHTML = `
-          <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl max-h-[92vh] overflow-y-auto no-scrollbar p-5 animate-slide-up">
+          <div class="bg-white dark:bg-slate-800 w-full max-w-full rounded-t-3xl max-h-[92vh] overflow-y-auto no-scrollbar p-5 animate-slide-up">
             <div class="flex items-center justify-between mb-4">
               <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-lg">${existing ? 'Edit Transaksi' : 'Quick Transaction'}</h3>
               <button id="qt-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
@@ -2420,7 +2420,7 @@
 
       function renderForm() {
         wrap.innerHTML = `
-          <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl p-5 max-h-[85vh] overflow-y-auto no-scrollbar animate-slide-up">
+          <div class="bg-white dark:bg-slate-800 w-full max-w-full rounded-t-3xl p-5 max-h-[85vh] overflow-y-auto no-scrollbar animate-slide-up">
             <div class="flex items-center justify-between mb-3">
               <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base">Tambah Kategori ${type === 'expense' ? 'Pengeluaran' : 'Pemasukan'}</h3>
               <button id="ac-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
@@ -2469,7 +2469,7 @@
       function renderMgr() {
         const list = appData.categories.filter(c => c.type === activeType);
         wrap.innerHTML = `
-          <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl p-5 max-h-[85vh] overflow-y-auto no-scrollbar animate-slide-up">
+          <div class="bg-white dark:bg-slate-800 w-full max-w-full rounded-t-3xl p-5 max-h-[85vh] overflow-y-auto no-scrollbar animate-slide-up">
             <div class="flex items-center justify-between mb-3">
               <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base">Kelola Kategori</h3>
               <button id="cm-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
@@ -2525,7 +2525,7 @@
       function renderCalc() {
         const res = evaluateExpression(expr);
         wrap.innerHTML = `
-          <div class="bg-white dark:bg-slate-800 w-full max-w-md rounded-t-3xl p-5 animate-slide-up">
+          <div class="bg-white dark:bg-slate-800 w-full max-w-full rounded-t-3xl p-5 animate-slide-up">
             <div class="flex items-center justify-between mb-3">
               <h3 class="font-extrabold text-slate-900 dark:text-slate-100 text-base flex items-center gap-2"><span class="text-teal-700 dark:text-teal-400">${svgIcon('calculator', 'w-4 h-4')}</span> Kalkulator Pintar</h3>
               <button id="sc-close" class="w-8 h-8 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center">${svgIcon('x', 'w-5 h-5')}</button>
